@@ -25,7 +25,6 @@ TOKEN_FILE = Path(config.DATA_DIR) / "grow_token.json"
 STATE_FILE = Path(config.DATA_DIR) / "grow_sync_state.json"
 TOKEN_URL = "https://auth.api.clio.com/oauth/token"
 API_BASE = "https://api.clio.com/grow"
-FIRST_RUN_LOOKBACK_DAYS = 7
 EXIT_TO_TAG_DELAY_SECONDS = 120
 
 _seed = os.environ.get("GROW_TOKEN_JSON")
@@ -83,8 +82,10 @@ def _get(url):
     raise RuntimeError("Grow: too many retries")
 
 
-def _matters_updated_since(since_iso):
-    url = f"{API_BASE}/matters?" + urllib.parse.urlencode({"updated_since": since_iso})
+def _matters_updated_since(since_iso=None):
+    url = f"{API_BASE}/matters"
+    if since_iso:
+        url += "?" + urllib.parse.urlencode({"updated_since": since_iso})
     while url:
         body = _get(url)
         yield from body.get("data", [])
@@ -98,6 +99,33 @@ def _load_state():
     return {"last_sync": None, "sent": {}}
 
 
+NOTIFY_EMAIL = "Turboboomproduction@gmail.com"
+
+
+def _ts(value):
+    if not value:
+        return datetime.min.replace(tzinfo=timezone.utc)
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def _notify_manual(flagged):
+    """Email a list of contacts who returned to a status they had before. Aspen can't
+    remove tags, so re-adding the old tag won't re-enroll them; they were already exited
+    from their current sequence and need manual enrollment."""
+    from connectors import gmail_connector
+    rows = "".join(f"<li>{f['name'] or f['email']} ({f['email']}): {f['from']} → <b>{f['to']}</b></li>"
+                   for f in flagged)
+    text = "\n".join(f"- {f['name'] or f['email']} ({f['email']}): {f['from']} -> {f['to']}" for f in flagged)
+    intro = ("These contacts moved back to a Clio status they had before. They were removed from "
+             "their current Aspen sequence, but Aspen won't auto-enroll them again because the tag "
+             "already exists. Enroll each one manually in the sequence for their new status.")
+    try:
+        gmail_connector.send(NOTIFY_EMAIL, f"Aspen: {len(flagged)} contact(s) need manual sequence enrollment",
+                             f"<p>{intro}</p><ul>{rows}</ul>", f"{intro}\n\n{text}")
+    except Exception as e:
+        log.error("Grow sync: manual-enrollment notification failed: %s | %s", e, text)
+
+
 def sync(app=None):
     """Tag Aspen contacts with their Grow matter status. Returns a summary dict."""
     from connectors import aspen_connector
@@ -107,55 +135,83 @@ def sync(app=None):
         return {"disabled": True}
 
     state = _load_state()
+    contacts = state.setdefault("contacts", {})  # email -> {"current", "history"}
     started = datetime.now(timezone.utc)
+    first_run_at = state.setdefault("first_run_at", started.isoformat())
+    # First run scans ALL matters so every pre-existing contact gets a baseline status
+    # (no Aspen calls); later runs only look at recently updated matters.
+    since = None
     if state["last_sync"]:
-        since = datetime.fromisoformat(state["last_sync"]) - timedelta(hours=1)
-    else:
-        since = started - timedelta(days=FIRST_RUN_LOOKBACK_DAYS)
+        since = (datetime.fromisoformat(state["last_sync"]) - timedelta(hours=1)).isoformat()
 
-    # Collect status changes, one per email (latest-updated matter wins if an email
-    # is shared across matters), so a contact never gets two status tags in one run.
+    # One entry per email (latest-updated matter wins if an email is shared).
     seen = no_email = 0
-    changes = {}
-    for m in _matters_updated_since(since.isoformat()):
+    latest = {}
+    for m in _matters_updated_since(since):
         seen += 1
-        status = m.get("status")
         email = ((m.get("primary_contact") or {}).get("primary_email") or "").strip().lower()
-        key = str(m.get("id"))
-        if not status or state["sent"].get(key) == status:
+        if not m.get("status"):
             continue
         if not email:
             no_email += 1
             continue
-        if email not in changes or m.get("updated_at", "") > changes[email]["updated_at"]:
-            changes[email] = {"key": key, "status": status, "updated_at": m.get("updated_at", ""),
-                              "category": m.get("status_category")}
+        if email not in latest or m.get("updated_at", "") > latest[email].get("updated_at", ""):
+            latest[email] = m
 
-    # Phase 1: stop any current sequence. A contact whose exit event fails is NOT tagged.
-    exited = {e for e in changes if aspen_connector.send_status_change_exit(e)}
-    if exited:
+    baseline, to_tag, to_flag = [], [], []
+    for email, m in latest.items():
+        status = m["status"]
+        rec = contacts.get(email)
+        if rec is None and _ts(m.get("created_at")) < _ts(first_run_at):
+            # Pre-existing contact: record as-is, never touch (may be in a manual sequence).
+            contacts[email] = {"current": status, "history": [status]}
+            baseline.append(email)
+        elif rec and rec["current"] == status:
+            continue
+        elif rec and status in rec["history"]:
+            to_flag.append(email)   # tag already on contact -> re-adding won't enroll
+        else:
+            to_tag.append(email)
+
+    # Phase 1: stop the current sequence. If the exit fails, do nothing else for that contact.
+    exited = {e for e in to_tag + to_flag if aspen_connector.send_status_change_exit(e)}
+    if exited & set(to_tag):
         time.sleep(EXIT_TO_TAG_DELAY_SECONDS)
 
-    # Phase 2: apply the new status tag (enrolls them in the matching sequence, if any).
-    tagged = 0
+    # Phase 2: new status tag -> enrolls in that status's sequence (if one exists).
+    tagged, flagged = 0, []
     for email in exited:
-        c = changes[email]
-        prev = state["sent"].get(c["key"])
-        ok = aspen_connector.send_contact_created(
-            email,
-            properties={"source": "Clio Grow", "clio_status": c["status"],
-                        "clio_status_category": c["category"], "grow_matter_id": c["key"]},
-            tags=[c["status"]],
-        )
-        if ok:
-            if prev and prev != c["status"]:
-                aspen_connector.send_tag_removed(email, prev)
-            state["sent"][c["key"]] = c["status"]
+        m, status = latest[email], latest[email]["status"]
+        rec = contacts.setdefault(email, {"current": None, "history": []})
+        if email in to_tag:
+            ok = aspen_connector.send_contact_created(
+                email,
+                properties={"source": "Clio Grow", "clio_status": status,
+                            "clio_status_category": m.get("status_category"),
+                            "grow_matter_id": str(m.get("id"))},
+                tags=[status],
+            )
+            if not ok:
+                continue
+            if rec["current"]:
+                aspen_connector.send_tag_removed(email, rec["current"])
             tagged += 1
+        else:
+            flagged.append({"email": email, "name": (m.get("primary_contact") or {}).get("full_name"),
+                            "from": rec["current"], "to": status})
+        rec["current"] = status
+        if status not in rec["history"]:
+            rec["history"].append(status)
 
-    state["last_sync"] = started.isoformat()
+    # If any exit failed, keep the old checkpoint so those contacts are retried next run.
+    failed = set(to_tag + to_flag) - exited
+    if not failed:
+        state["last_sync"] = started.isoformat()
     STATE_FILE.write_text(json.dumps(state))
-    summary = {"matters_checked": seen, "status_changes": len(changes), "exited": len(exited),
-               "tagged": tagged, "skipped_no_email": no_email}
+    if flagged:
+        _notify_manual(flagged)
+    summary = {"matters_checked": seen, "baseline_recorded": len(baseline), "tagged": tagged,
+               "needs_manual_enrollment": len(flagged), "exit_failed_will_retry": len(failed),
+               "skipped_no_email": no_email}
     log.info("Grow sync: %s", summary)
     return summary
