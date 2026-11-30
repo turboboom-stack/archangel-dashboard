@@ -10,7 +10,7 @@ import config
 log = logging.getLogger(__name__)
 
 
-def send_contact_created(email, first_name="", last_name="", properties=None, occurred_at=None):
+def send_contact_created(email, first_name="", last_name="", properties=None, occurred_at=None, tags=None):
     """POST a contact_created event to Aspen. Best-effort — logs and returns on failure,
     never raises, so a down/misbehaving Aspen endpoint can't break the Clio sync."""
     if not email:
@@ -26,6 +26,8 @@ def send_contact_created(email, first_name="", last_name="", properties=None, oc
         payload["last_name"] = last_name
     if properties:
         payload["properties"] = properties
+    if tags:
+        payload["tags"] = tags
     if occurred_at:
         payload["occurred_at"] = occurred_at
 

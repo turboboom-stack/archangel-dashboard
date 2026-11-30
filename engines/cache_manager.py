@@ -80,6 +80,14 @@ def start(app):
         id="daily_refresh",
         replace_existing=True,
     )
+    from connectors import grow_connector
+    _scheduler.add_job(
+        func=lambda: grow_connector.sync(app),
+        trigger="interval",
+        hours=2,
+        id="grow_status_sync",
+        replace_existing=True,
+    )
     from engines import review_mailer
     _scheduler.add_job(
         func=lambda: review_mailer.send_reminders(app),

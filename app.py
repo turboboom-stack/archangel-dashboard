@@ -811,6 +811,9 @@ def refresh_source(source):
     elif source == "clio":
         from connectors import clio_connector
         clio_connector.fetch(app)
+    elif source == "grow":
+        from connectors import grow_connector
+        return jsonify({"ok": True, **grow_connector.sync(app)})
     else:
         return jsonify({"error": f"Unknown source: {source}"}), 400
 
