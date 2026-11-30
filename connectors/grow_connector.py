@@ -26,6 +26,7 @@ STATE_FILE = Path(config.DATA_DIR) / "grow_sync_state.json"
 TOKEN_URL = "https://auth.api.clio.com/oauth/token"
 API_BASE = "https://api.clio.com/grow"
 FIRST_RUN_LOOKBACK_DAYS = 7
+EXIT_TO_TAG_DELAY_SECONDS = 120
 
 _seed = os.environ.get("GROW_TOKEN_JSON")
 if _seed and not TOKEN_FILE.exists():
@@ -112,38 +113,49 @@ def sync(app=None):
     else:
         since = started - timedelta(days=FIRST_RUN_LOOKBACK_DAYS)
 
-    seen = tagged = no_email = 0
+    # Collect status changes, one per email (latest-updated matter wins if an email
+    # is shared across matters), so a contact never gets two status tags in one run.
+    seen = no_email = 0
+    changes = {}
     for m in _matters_updated_since(since.isoformat()):
         seen += 1
         status = m.get("status")
-        contact = m.get("primary_contact") or {}
-        email = (contact.get("primary_email") or "").strip()
+        email = ((m.get("primary_contact") or {}).get("primary_email") or "").strip().lower()
         key = str(m.get("id"))
         if not status or state["sent"].get(key) == status:
             continue
         if not email:
             no_email += 1
             continue
+        if email not in changes or m.get("updated_at", "") > changes[email]["updated_at"]:
+            changes[email] = {"key": key, "status": status, "updated_at": m.get("updated_at", ""),
+                              "category": m.get("status_category")}
+
+    # Phase 1: stop any current sequence. A contact whose exit event fails is NOT tagged.
+    exited = {e for e in changes if aspen_connector.send_status_change_exit(e)}
+    if exited:
+        time.sleep(EXIT_TO_TAG_DELAY_SECONDS)
+
+    # Phase 2: apply the new status tag (enrolls them in the matching sequence, if any).
+    tagged = 0
+    for email in exited:
+        c = changes[email]
+        prev = state["sent"].get(c["key"])
         ok = aspen_connector.send_contact_created(
             email,
-            properties={
-                "source": "Clio Grow",
-                "clio_status": status,
-                "clio_status_category": m.get("status_category"),
-                "grow_matter_id": key,
-                "tags": [status],
-            },
-            tags=[status],
+            properties={"source": "Clio Grow", "clio_status": c["status"],
+                        "clio_status_category": c["category"], "grow_matter_id": c["key"]},
+            tags=[c["status"]],
         )
         if ok:
-            prev = state["sent"].get(key)
-            if prev and prev != status:
+            if prev and prev != c["status"]:
                 aspen_connector.send_tag_removed(email, prev)
-            state["sent"][key] = status
+            state["sent"][c["key"]] = c["status"]
             tagged += 1
 
     state["last_sync"] = started.isoformat()
     STATE_FILE.write_text(json.dumps(state))
-    summary = {"matters_checked": seen, "tagged": tagged, "skipped_no_email": no_email}
+    summary = {"matters_checked": seen, "status_changes": len(changes), "exited": len(exited),
+               "tagged": tagged, "skipped_no_email": no_email}
     log.info("Grow sync: %s", summary)
     return summary

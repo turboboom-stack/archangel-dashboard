@@ -41,6 +41,20 @@ def send_tag_removed(email, tag):
     return _post({"event_type": "tag_removed", "email": email, "tag": tag, "tags": [tag]})
 
 
+def send_status_change_exit(email):
+    """POST a form_submitted event. Every status sequence has 'form submitted' as an exit
+    condition, so this stops whatever sequence the contact is in before a new status tag
+    enrolls them in the next one (Aspen has no tag-based exits)."""
+    if not email or not config.ASPEN_INGEST_URL or not config.ASPEN_ADVISOR_ID:
+        return False
+    return _post({
+        "event_type": "form_submitted",
+        "email": email,
+        "form_name": "Clio Status Change",
+        "properties": {"form_name": "Clio Status Change", "form_id": "clio-status-change"},
+    })
+
+
 def _post(payload):
     email = payload.get("email")
     url = f"{config.ASPEN_INGEST_URL}?advisor_id={config.ASPEN_ADVISOR_ID}"
