@@ -30,7 +30,19 @@ def send_contact_created(email, first_name="", last_name="", properties=None, oc
         payload["tags"] = tags
     if occurred_at:
         payload["occurred_at"] = occurred_at
+    return _post(payload)
 
+
+def send_tag_removed(email, tag):
+    """POST a tag_removed event. Note: as of 2026-11-30 Aspen logs this on the contact
+    timeline but does NOT actually remove the tag from the contact."""
+    if not email or not tag or not config.ASPEN_INGEST_URL or not config.ASPEN_ADVISOR_ID:
+        return False
+    return _post({"event_type": "tag_removed", "email": email, "tag": tag, "tags": [tag]})
+
+
+def _post(payload):
+    email = payload.get("email")
     url = f"{config.ASPEN_INGEST_URL}?advisor_id={config.ASPEN_ADVISOR_ID}"
     headers = {"Content-Type": "application/json"}
     if config.ASPEN_API_KEY:
@@ -40,7 +52,7 @@ def send_contact_created(email, first_name="", last_name="", properties=None, oc
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             resp.read()
-        log.info(f"Aspen: sent contact_created for {email}")
+        log.info(f"Aspen: sent {payload['event_type']} for {email}")
         return True
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="replace")

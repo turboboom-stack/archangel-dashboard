@@ -132,6 +132,9 @@ def sync(app=None):
             tags=[status],
         )
         if ok:
+            prev = state["sent"].get(key)
+            if prev and prev != status:
+                aspen_connector.send_tag_removed(email, prev)
             state["sent"][key] = status
             tagged += 1
 
