@@ -101,6 +101,10 @@ def sync(app=None):
     """Tag Aspen contacts with their Grow matter status. Returns a summary dict."""
     from connectors import aspen_connector
 
+    if not config.GROW_SYNC_ENABLED:
+        log.info("Grow sync disabled (GROW_SYNC_ENABLED not set)")
+        return {"disabled": True}
+
     state = _load_state()
     started = datetime.now(timezone.utc)
     if state["last_sync"]:

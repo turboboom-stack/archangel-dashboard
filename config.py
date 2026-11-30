@@ -121,6 +121,9 @@ ASPEN_INGEST_URL = os.environ.get("ASPEN_INGEST_URL") or _env.get(
 ASPEN_ADVISOR_ID = os.environ.get("ASPEN_ADVISOR_ID") or _env.get(
     "ASPEN_ADVISOR_ID", "8e11b468-032d-4f09-ae0e-f6b8e1cada91"
 )
+# Grow -> Aspen status tagging. OFF until sequence exit handling is verified, so a
+# status change can never leave a contact enrolled in two sequences.
+GROW_SYNC_ENABLED = (os.environ.get("GROW_SYNC_ENABLED") or _env.get("GROW_SYNC_ENABLED", "")).lower() == "true"
 # Optional — set if the endpoint turns out to require an Authorization header.
 ASPEN_API_KEY = os.environ.get("ASPEN_API_KEY") or _env.get("ASPEN_API_KEY", "")
 
