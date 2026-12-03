@@ -593,6 +593,34 @@ def revise_blog_draft(draft_id):
     return jsonify({"ok": True, "id": new.id})
 
 
+@app.route("/api/roadmap/blog/<int:draft_id>/edit", methods=["POST"])
+def edit_blog_draft(draft_id):
+    """Hand-edit a draft's title, meta description and body in place. Keeps the same draft and
+    review link, so owners who already have the link see the edited text."""
+    import re
+    from models import BlogDraft
+    from engines import blog_writer
+    draft = db.session.get(BlogDraft, draft_id) or abort(404)
+    if draft.status not in ("draft", "in_review", "changes_requested"):
+        return jsonify({"error": f"a {draft.status} draft can't be edited"}), 409
+    data = request.get_json(silent=True) or {}
+    body = (data.get("body_html") or "").strip()
+    if not body:
+        return jsonify({"error": "the body can't be empty"}), 400
+    title = (data.get("title") or "").strip()
+    if title:
+        draft.title = title
+    if "meta_description" in data:
+        draft.meta_description = (data.get("meta_description") or "").strip()
+    draft.body_html = body
+    draft.word_count = len(re.sub(r"<[^>]+>", " ", body).split())
+    odd = blog_writer.unverified_amounts(body)
+    draft.error = ("Check these figures before sending for approval: " + ", ".join(f"${a:,}" for a in odd)) if odd else None
+    draft.updated_at = datetime.utcnow()
+    db.session.commit()
+    return jsonify({"ok": True, "word_count": draft.word_count, "error": draft.error})
+
+
 @app.route("/api/roadmap/blog/<int:draft_id>/status", methods=["POST"])
 def set_blog_draft_status(draft_id):
     from models import BlogDraft

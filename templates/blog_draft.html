@@ -26,6 +26,9 @@
     {% elif draft.status == 'approved' %}
       <button class="btn btn-sm btn-outline-warning" id="bd-published"><i class="bi bi-check2-circle me-1"></i>Mark published by Aspen</button>
     {% endif %}
+    {% if draft.status in ('draft', 'in_review', 'changes_requested') %}
+      <button class="btn btn-sm btn-outline-warning" id="bd-edit-toggle"><i class="bi bi-pencil me-1"></i>Edit text</button>
+    {% endif %}
     <button class="btn btn-sm btn-outline-warning" data-copy="bd-html"><i class="bi bi-code-slash me-1"></i>Copy HTML</button>
   </div>
 </div>
@@ -68,6 +71,21 @@
 </div></div>
 {% endif %}
 
+{% if draft.status in ('draft', 'in_review', 'changes_requested') %}
+<div class="card bg-black border-warning mb-3 d-none" id="bd-editor"><div class="card-body small">
+  <strong>Edit this draft</strong>
+  <div class="text-muted mb-2">Saves over this draft. The review link stays the same, so anyone who opens it sees the new text.</div>
+  <label class="form-label mb-1" for="bd-edit-title">Title</label>
+  <input class="form-control form-control-sm mb-2" id="bd-edit-title" value="{{ draft.title }}">
+  <label class="form-label mb-1" for="bd-edit-meta">Meta description</label>
+  <textarea class="form-control form-control-sm mb-2" id="bd-edit-meta" rows="2">{{ draft.meta_description or '' }}</textarea>
+  <label class="form-label mb-1" for="bd-edit-body">Body HTML</label>
+  <textarea class="form-control form-control-sm mb-2 font-monospace" id="bd-edit-body" rows="20">{{ draft.body_html }}</textarea>
+  <button class="btn btn-sm btn-warning" id="bd-edit-save">Save changes</button>
+  <button class="btn btn-sm btn-outline-secondary" id="bd-edit-cancel">Cancel</button>
+</div></div>
+{% endif %}
+
 <div class="card bg-black border-secondary mb-3"><div class="card-body small">
   <strong>Meta description:</strong> {{ draft.meta_description }}
 </div></div>
@@ -104,6 +122,20 @@ if (rev) rev.addEventListener('click', function () {
   post('/api/roadmap/blog/{{ draft.id }}/revise').then(function () { location.href = '/roadmap#c-{{ draft.campaign_key }}'; })
     .catch(function (e) { rev.disabled = false; alert(e.message); });
 });
+var editToggle = document.getElementById('bd-edit-toggle');
+var editor = document.getElementById('bd-editor');
+if (editToggle && editor) {
+  editToggle.addEventListener('click', function () { editor.classList.toggle('d-none'); });
+  document.getElementById('bd-edit-cancel').addEventListener('click', function () { editor.classList.add('d-none'); });
+  document.getElementById('bd-edit-save').addEventListener('click', function () {
+    var btn = this; btn.disabled = true;
+    post('/api/roadmap/blog/{{ draft.id }}/edit', {
+      title: document.getElementById('bd-edit-title').value,
+      meta_description: document.getElementById('bd-edit-meta').value,
+      body_html: document.getElementById('bd-edit-body').value
+    }).then(function () { location.reload(); }).catch(function (e) { btn.disabled = false; alert(e.message); });
+  });
+}
 var pub = document.getElementById('bd-published');
 if (pub) pub.addEventListener('click', function () {
   post('/api/roadmap/blog/{{ draft.id }}/status', {status: 'published'}).then(function () { location.reload(); }).catch(function (e) { alert(e.message); });
