@@ -55,6 +55,15 @@ with app.app_context():
                 _conn.execute(text(f"ALTER TABLE blog_drafts ADD COLUMN {_col} {_typedef}"))
         _conn.commit()
 
+    # Every blog draft carries the not-legal-advice note at the end (added Dec 2026; idempotent).
+    from models import BlogDraft as _BlogDraft
+    from engines import blog_writer as _bw
+    for _d in _BlogDraft.query.filter(_BlogDraft.body_html.isnot(None)).all():
+        _new = _bw.with_disclaimer(_d.body_html)
+        if _new != _d.body_html:
+            _d.body_html = _new
+    db.session.commit()
+
 # Start background scheduler and immediately kick off a full data refresh
 from engines import cache_manager
 cache_manager.start(app)
@@ -612,6 +621,7 @@ def edit_blog_draft(draft_id):
         draft.title = title
     if "meta_description" in data:
         draft.meta_description = (data.get("meta_description") or "").strip()
+    body = blog_writer.with_disclaimer(body)
     draft.body_html = body
     draft.word_count = len(re.sub(r"<[^>]+>", " ", body).split())
     odd = blog_writer.unverified_amounts(body)

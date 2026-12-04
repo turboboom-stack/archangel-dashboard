@@ -17,6 +17,23 @@ from models import db, BlogDraft, BlogReview, WebflowPost
 log = logging.getLogger(__name__)
 
 
+# Not-legal-advice note added to the end of every blog draft (current and future). The owners asked
+# for it on Dec 4, 2026. with_disclaimer() strips any earlier copy first, so it is always there once.
+DISCLAIMER_TEXT = ("This article is for general information only and is not legal advice. Every family's "
+                   "situation is different, so please contact Archangel Trust for advice about your "
+                   "specific circumstances.")
+DISCLAIMER_HTML = ('<div class="aa-disclaimer" style="border-top:1px solid #ddd; margin-top:2rem; '
+                   f'padding-top:1rem; font-size:0.9em; color:#555;"><p><em>{DISCLAIMER_TEXT}</em></p></div>')
+_DISCLAIMER_RE = re.compile(r'\s*<div class="aa-disclaimer"[^>]*>.*?</div>', re.S)
+
+
+def with_disclaimer(html):
+    """Return the body with exactly one disclaimer, at the very end."""
+    if not html or not html.strip():
+        return html
+    return _DISCLAIMER_RE.sub("", html).rstrip() + " " + DISCLAIMER_HTML
+
+
 def statutory_fee(value):
     """One party's ordinary fee under Probate Code §10800/§10810 (executor and attorney each get this)."""
     fee, rest = 0.0, value
@@ -146,6 +163,7 @@ def _write(app, draft_id):
                            f"Owner feedback:\n{feedback}\n\nPrevious draft (TITLE: {prev.title}):\n{prev.body_html}")
             text = claude_client.call(SYSTEM_PROMPT.replace("{fee_table}", FEE_TABLE), prompt, max_tokens=8000)
             title, slug, meta, body = _parse(text)
+            body = with_disclaimer(body)
             if re.search(r"free consult", body, re.I):
                 raise ValueError('draft used "free consultation" language — regenerate')
             draft.title, draft.slug, draft.meta_description, draft.body_html = title, slug or c["new_blog"]["slug"], meta, body
