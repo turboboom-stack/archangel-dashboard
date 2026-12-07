@@ -606,6 +606,28 @@ def revise_blog_draft(draft_id):
     return jsonify({"ok": True, "id": new.id})
 
 
+@app.route("/api/roadmap/blog/<int:draft_id>/record-approval", methods=["POST"])
+def record_blog_approval(draft_id):
+    """Jordan logs an owner's approval that was given outside the dashboard (email, phone, in person).
+    Saved like a review-page decision, marked as recorded by Jordan. Sends no email."""
+    import roadmap_plan as plan
+    from models import BlogDraft, BlogReview
+    draft = db.session.get(BlogDraft, draft_id) or abort(404)
+    if draft.status not in ("in_review", "changes_requested", "approved"):
+        return jsonify({"error": f"a {draft.status} draft can't take an approval"}), 409
+    data = request.get_json(silent=True) or {}
+    reviewer = data.get("reviewer")
+    if reviewer not in plan.REVIEWERS:
+        return jsonify({"error": "unknown reviewer"}), 400
+    how = (data.get("note") or "").strip()
+    note = "Recorded by Jordan (approved outside the dashboard)" + (f": {how}" if how else "")
+    db.session.add(BlogReview(draft_id=draft.id, reviewer=reviewer, decision="approved", note=note))
+    db.session.flush()
+    _refresh_review_status(draft)
+    db.session.commit()
+    return jsonify({"ok": True, "status": draft.status})
+
+
 @app.route("/api/roadmap/blog/<int:draft_id>/edit", methods=["POST"])
 def edit_blog_draft(draft_id):
     """Hand-edit a draft's title, meta description and body in place. Keeps the same draft and

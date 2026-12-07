@@ -59,6 +59,9 @@
     {% if rv %}{{ 'Approved' if rv.decision == 'approved' else 'Changes requested' }} <span class="text-muted">· {{ rv.created_at.strftime('%b %-d, %-I:%M %p') }}</span>
       {% if rv.note %}<div class="text-muted">"{{ rv.note }}"</div>{% endif %}
     {% else %}<span class="text-muted">waiting</span>{% endif %}
+    {% if draft.status in ('in_review', 'changes_requested', 'approved') and not (rv and rv.decision == 'approved') %}
+      <button class="btn btn-sm btn-outline-success py-0 ms-2 bd-record" data-reviewer="{{ r }}"><i class="bi bi-check2-circle me-1"></i>Record approval</button>
+    {% endif %}
   </div>
   {% endfor %}
 </div></div>
@@ -121,6 +124,16 @@ if (rev) rev.addEventListener('click', function () {
   rev.disabled = true;
   post('/api/roadmap/blog/{{ draft.id }}/revise').then(function () { location.href = '/roadmap#c-{{ draft.campaign_key }}'; })
     .catch(function (e) { rev.disabled = false; alert(e.message); });
+});
+document.querySelectorAll('.bd-record').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var who = b.dataset.reviewer;
+    var how = prompt('Record ' + who + "'s approval of this post? This logs it in the dashboard only and emails no one.\n\nHow did " + who + ' approve? (optional, e.g. by email Dec 7)', '');
+    if (how === null) return;
+    b.disabled = true;
+    post('/api/roadmap/blog/{{ draft.id }}/record-approval', {reviewer: who, note: how})
+      .then(function () { location.reload(); }).catch(function (e) { b.disabled = false; alert(e.message); });
+  });
 });
 var editToggle = document.getElementById('bd-edit-toggle');
 var editor = document.getElementById('bd-editor');
