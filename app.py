@@ -62,6 +62,10 @@ with app.app_context():
         _new = _bw.with_disclaimer(_d.body_html)
         if _new != _d.body_html:
             _d.body_html = _new
+        if (_d.error or "").startswith("Check these figures"):
+            _odd = _bw.unverified_amounts(_d.body_html)
+            _d.error = ("Check these figures before sending for approval: "
+                        + ", ".join(f"${a:,}" for a in _odd)) if _odd else None
     db.session.commit()
 
 # Start background scheduler and immediately kick off a full data refresh
