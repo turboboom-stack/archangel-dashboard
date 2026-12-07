@@ -45,7 +45,7 @@ def statutory_fee(value):
     return round(fee)
 
 
-FEE_EXAMPLES = [(v, statutory_fee(v)) for v in (250_000, 350_000, 450_000, 500_000, 650_000, 750_000, 900_000, 1_000_000)]
+FEE_EXAMPLES = [(v, statutory_fee(v)) for v in (250_000, 350_000, 450_000, 500_000, 650_000, 750_000, 800_000, 900_000, 1_000_000)]
 FEE_TABLE = "\n".join(f"- ${v:,} gross estate: ${f:,} each, ${2 * f:,} executor + attorney combined" for v, f in FEE_EXAMPLES)
 
 # Every dollar figure a draft may state without a human checking it first.
