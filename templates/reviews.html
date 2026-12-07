@@ -3,7 +3,7 @@
 
 {% block content %}
 <style>
-  .rv-stars { color: #f5c542; letter-spacing: 1px; }
+  .rv-stars { color: #B08A3E; letter-spacing: 1px; }
   .rv-stars .off { color: #555; }
   .rv-reply { white-space: pre-wrap; }
 </style>
@@ -23,7 +23,7 @@
 
 {% macro stars(n) %}<span class="rv-stars">{% for i in range(5) %}<span class="{{ '' if i < (n or 0) else 'off' }}">★</span>{% endfor %}</span>{% endmacro %}
 
-<h6 class="text-uppercase text-muted small fw-bold mb-2">Needs a reply ({{ pending|length }})</h6>
+<h6 class="arc-label mb-2">Needs a reply ({{ pending|length }})</h6>
 {% if not pending %}
 <div class="text-muted small mb-4">All caught up.{% if not done %} Click "Check for new reviews" to pull them in for the first time.{% endif %}</div>
 {% endif %}
@@ -50,7 +50,7 @@
 {% endfor %}
 
 {% if done %}
-<h6 class="text-uppercase text-muted small fw-bold mt-4 mb-2">Replied and skipped ({{ done|length }})</h6>
+<h6 class="arc-label mt-4 mb-2">Replied and skipped ({{ done|length }})</h6>
 <div class="table-responsive">
   <table class="table table-dark table-sm small align-middle">
     <thead><tr><th>Review</th><th>Reply</th><th>Status</th><th></th></tr></thead>

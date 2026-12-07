@@ -192,22 +192,22 @@
     <div class="tab-pane fade show active" id="{{ c.key }}-strategy">
       <div class="row g-4">
         <div class="col-lg-6">
-          <div class="text-muted text-uppercase small fw-bold mb-1">Pain point</div>
+          <div class="arc-label mb-1">Pain point</div>
           <p>{{ c.pain }}</p>
-          <div class="text-muted text-uppercase small fw-bold mb-1">Promise</div>
+          <div class="arc-label mb-1">Promise</div>
           <p class="fw-bold">{{ c.hook }}</p>
-          <div class="text-muted text-uppercase small fw-bold mb-1">Harvested from</div>
+          <div class="arc-label mb-1">Harvested from</div>
           <ul class="mb-0">{% for s in c.source_blogs %}<li><a href="https://www.archangeltrust.com/blog/{{ s }}" target="_blank">/blog/{{ s }}</a></li>{% endfor %}</ul>
         </div>
         <div class="col-lg-6">
           <div class="p-3 rounded border border-secondary mb-3">
-            <div class="text-muted text-uppercase small fw-bold mb-1"><i class="bi bi-journal-plus me-1"></i>Campaign blog (needs owner approval)</div>
+            <div class="arc-label mb-1"><i class="bi bi-journal-plus me-1"></i>Campaign blog (needs owner approval)</div>
             <div class="fw-bold">{{ c.new_blog.title }}</div>
             <div class="text-muted">/blog/{{ c.new_blog.slug }} · target: "{{ c.new_blog.target_kw }}"</div>
             <div class="mt-1">{{ c.new_blog.angle }}</div>
           </div>
           <div class="p-3 rounded border border-secondary">
-            <div class="text-muted text-uppercase small fw-bold mb-1"><i class="bi bi-file-earmark-pdf me-1"></i>Lead magnet</div>
+            <div class="arc-label mb-1"><i class="bi bi-file-earmark-pdf me-1"></i>Lead magnet</div>
             <div class="fw-bold">{{ c.lead_magnet.title }} <span class="text-muted fw-normal">({{ c.lead_magnet.format }})</span></div>
             <div>{{ c.lead_magnet.contents }}</div>
           </div>
@@ -263,15 +263,15 @@
     <div class="tab-pane fade" id="{{ c.key }}-ads">
       <div class="row g-4">
         <div class="col-lg-7">
-          <div class="text-muted text-uppercase small fw-bold mb-2">Preview</div>
+          <div class="arc-label mb-2">Preview</div>
           <div class="rm-ad mb-3">
             <div class="u">Sponsored · archangeltrust.com{{ c.landing_page.slug }}</div>
             <div class="h">{{ c.ads.headlines[0] }} | {{ c.ads.headlines[1] }} | {{ c.ads.headlines[2] }}</div>
             <div class="text-muted">{{ c.ads.descriptions[0] }}</div>
           </div>
-          <div class="text-muted text-uppercase small fw-bold mb-1">Headlines (≤30 chars)</div>
+          <div class="arc-label mb-1">Headlines (≤30 chars)</div>
           <ol class="mb-3">{% for h in c.ads.headlines %}<li>{{ h }} <span class="text-muted">({{ h|length }})</span></li>{% endfor %}</ol>
-          <div class="text-muted text-uppercase small fw-bold mb-1">Descriptions (≤90 chars)</div>
+          <div class="arc-label mb-1">Descriptions (≤90 chars)</div>
           <ol class="mb-0">{% for d in c.ads.descriptions %}<li>{{ d }} <span class="text-muted">({{ d|length }})</span></li>{% endfor %}</ol>
         </div>
         <div class="col-lg-5">
@@ -279,9 +279,9 @@
           <div class="mb-2"><strong>Budget:</strong> ${{ c.ads.budget_day }}/day · Max conversions once tracking is fixed (manual CPC until then)</div>
           <div class="mb-2"><strong>Geo:</strong> {{ plan.GEO }}</div>
           <div class="mb-2"><strong>Final URL:</strong> <code>https://www.archangeltrust.com{{ c.landing_page.slug }}?utm_source=google&amp;utm_medium=cpc&amp;utm_campaign={{ c.key }}</code></div>
-          <div class="text-muted text-uppercase small fw-bold mt-3 mb-1">Keywords</div>
+          <div class="arc-label mt-3 mb-1">Keywords</div>
           <div class="rm-kw">{% for k in c.ads.keywords %}<code>{{ k }}</code>{% endfor %}</div>
-          <div class="text-muted text-uppercase small fw-bold mt-2 mb-1">Negatives</div>
+          <div class="arc-label mt-2 mb-1">Negatives</div>
           <div class="rm-kw">{% for k in c.ads.negatives %}<code>{{ k }}</code>{% endfor %}</div>
         </div>
       </div>
@@ -296,7 +296,7 @@
       <div class="text-muted">archangeltrust.com{{ c.landing_page.slug }}</div>
       <h4 class="mt-1" style="font-family: var(--arc-font-display);">{{ c.landing_page.headline }}</h4>
       <p class="lead fs-6">{{ c.landing_page.sub }}</p>
-      <div class="text-muted text-uppercase small fw-bold mb-1">Page sections (top to bottom)</div>
+      <div class="arc-label mb-1">Page sections (top to bottom)</div>
       <ol>{% for s in c.landing_page.sections %}<li>{{ s }}</li>{% endfor %}</ol>
       <div class="d-flex justify-content-between align-items-center mt-3">
         <strong><i class="bi bi-robot me-1"></i>Aspen agent prompt: build this landing page</strong>

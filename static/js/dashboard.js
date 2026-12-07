@@ -20,7 +20,7 @@ function refreshAll(btn) {
     })
     .catch(() => {
       showToast('Refresh failed', true);
-      if (btn) { btn.disabled = false; btn.textContent = 'Refresh All'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Refresh all'; }
     });
 }
 

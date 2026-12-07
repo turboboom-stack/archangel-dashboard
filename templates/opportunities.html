@@ -8,7 +8,7 @@
     <p class="text-muted small mb-0">Keyword gaps, competitor moves, and ideas worth trying.</p>
   </div>
   <button type="button" class="btn btn-outline-warning btn-sm" id="ideasBtn" onclick="generateIdeas()">
-    <i class="bi bi-stars me-1"></i>Generate Ideas
+    Generate Ideas
   </button>
 </div>
 
@@ -32,7 +32,7 @@
 {% else %}
 <div class="card border-secondary mb-5" id="ideasList">
   <div class="card-body text-center text-muted py-5">
-    <i class="bi bi-stars fs-1 d-block mb-3"></i>
+    <i class="bi bi-compass fs-1 d-block mb-3"></i>
     No ideas generated yet — click "Generate Ideas" for angles beyond the usual keyword/competitor data below.
   </div>
 </div>
@@ -230,7 +230,7 @@
     </div>
 
     <div class="card border-secondary mb-3">
-      <div class="card-header border-secondary"><h6 class="mb-0"><i class="bi bi-stars me-2 text-warning"></i>New This Week</h6></div>
+      <div class="card-header border-secondary"><h6 class="mb-0">New This Week</h6></div>
       <div class="card-body p-0">
         {% if report_data.new_this_week %}
           {% for kw in report_data.new_this_week[:10] %}
@@ -367,7 +367,7 @@ async function generateIdeas() {
         clearInterval(poll);
         showToast('Timed out — check back shortly.', true);
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate Ideas';
+        btn.innerHTML = 'Generate Ideas';
         return;
       }
       const check = await fetch('/api/opportunities/status');
@@ -377,7 +377,7 @@ async function generateIdeas() {
       if (status.error) {
         showToast('Error: ' + status.error, true);
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate Ideas';
+        btn.innerHTML = 'Generate Ideas';
       } else {
         location.reload();
       }
@@ -385,7 +385,7 @@ async function generateIdeas() {
   } catch (e) {
     showToast('Error: ' + e.message, true);
     btn.disabled = false;
-    btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate Ideas';
+    btn.innerHTML = 'Generate Ideas';
   }
 }
 

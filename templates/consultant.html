@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="mb-4">
-  <h4 class="mb-0 text-warning fw-bold"><i class="bi bi-stars me-2"></i>Ad Consultant</h4>
+  <h4 class="mb-0 text-warning fw-bold">Ad Consultant</h4>
   <p class="text-muted small mb-0">Answer a few questions and get a complete campaign package to review — nothing goes live until you approve it.</p>
 </div>
 
@@ -101,7 +101,7 @@
       <button type="button" class="btn btn-outline-secondary" id="backBtn" onclick="wizardBack()" disabled>Back</button>
       <button type="button" class="btn btn-warning" id="nextBtn" onclick="wizardNext()">Next</button>
       <button type="button" class="btn btn-warning d-none" id="generateBtn" onclick="wizardGenerate()">
-        <i class="bi bi-stars me-1"></i>Generate My Campaign
+        Generate My Campaign
       </button>
     </div>
   </div>
@@ -291,19 +291,19 @@ async function wizardGenerate() {
       if (status.error) {
         showError('Error: ' + status.error);
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate My Campaign';
+        btn.innerHTML = 'Generate My Campaign';
       } else if (status.id) {
         window.location.href = '/consultant/' + status.id;
       } else {
         showError('Something went wrong — no campaign was created.');
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate My Campaign';
+        btn.innerHTML = 'Generate My Campaign';
       }
     }, 3000);
   } catch (e) {
     showError('Error: ' + e.message);
     btn.disabled = false;
-    btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate My Campaign';
+    btn.innerHTML = 'Generate My Campaign';
   }
 }
 

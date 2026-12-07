@@ -4,139 +4,125 @@
 {% block content %}
 
 <!-- Briefing -->
-<div class="briefing-card p-4 p-md-5 mb-4">
-  <div class="d-flex justify-content-between align-items-start mb-2">
-    <span class="text-muted small">{{ today.strftime('%A, %B %d') }}</span>
-    <button class="btn btn-sm btn-link text-muted text-decoration-none p-0" id="regenBriefingBtn" onclick="regenerateBriefing(this)" aria-label="Regenerate briefing" title="Regenerate briefing">
+<section class="briefing-card mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="arc-meta">{{ today.strftime('%A, %B') }} {{ today.day }}</span>
+    <button class="btn btn-sm arc-icon-btn" id="regenBriefingBtn" onclick="regenerateBriefing(this)" aria-label="Regenerate briefing" title="Regenerate briefing">
       <i class="bi bi-arrow-clockwise"></i>
     </button>
   </div>
   <p class="briefing-text mb-0 {% if not briefing_text %}text-muted{% endif %}" id="briefingText">{% if briefing_text %}{{ briefing_text }}{% else %}Your briefing couldn't be generated{% if briefing_error %} ({{ briefing_error }}){% endif %}. Try refreshing.{% endif %}</p>
-</div>
+</section>
 
-<!-- Booking Goal -->
-<div class="card border-secondary mb-4">
-  <div class="card-body">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <h6 class="mb-0 text-warning">{{ month_name }} Booking Goal</h6>
-      <span class="fw-bold">{{ bookings_count }} / {{ target.bookings }}</span>
-    </div>
-    {% set pct = [(bookings_count / target.bookings * 100)|int, 100]|min %}
-    <div class="progress" style="height: 10px;">
-      <div class="progress-bar {% if pct >= 80 %}bg-success{% elif pct >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
-           style="width: {{ pct }}%"></div>
-    </div>
-    <div class="d-flex justify-content-between mt-1">
-      <small class="text-muted">{{ pct }}% of goal</small>
-      <small class="text-muted">Target CPA: under ${{ target.cpa_max }}</small>
-    </div>
+<!-- Booking goal -->
+{% set goal = target.bookings %}
+{% set pct = [(bookings_count / goal * 100)|int, 100]|min %}
+{% set pace_pct = [(pace_count / goal * 100)|int, 100]|min %}
+{% set gap = bookings_count - pace_count %}
+<section class="goal-card mb-4">
+  <div class="goal-head">
+    <h2 class="goal-title">{{ month_name }} bookings</h2>
+    <span class="arc-meta">Target CPA under ${{ target.cpa_max }}</span>
   </div>
-</div>
+  <div class="goal-figure">
+    <span class="goal-num">{{ bookings_count }}</span>
+    <span class="goal-of">of {{ goal }} booked</span>
+  </div>
+  <div class="goal-track" role="progressbar" aria-valuenow="{{ bookings_count }}" aria-valuemin="0" aria-valuemax="{{ goal }}" aria-label="Bookings toward monthly goal">
+    <div class="goal-fill" style="width: {{ pct }}%"></div>
+    <div class="goal-pace" style="left: {{ pace_pct }}%" title="Where the month should be today: {{ pace_count }}"></div>
+  </div>
+  <div class="goal-foot">
+    <span>{{ pct }}% of goal · day {{ today.day }} of {{ days_in_month }}</span>
+    <span class="{% if gap < 0 %}goal-behind{% else %}goal-ahead{% endif %}">
+      {% if gap > 0 %}{{ gap }} ahead of pace{% elif gap < 0 %}{{ -gap }} behind pace{% else %}On pace{% endif %}
+      <span class="arc-muted">· pace {{ pace_count }}</span>
+    </span>
+  </div>
+</section>
 
 <!-- Wins / Concerns / Opportunities -->
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="card win-card h-100">
-      <div class="card-body">
-        <h6 class="text-success mb-3"><i class="bi bi-check-circle me-2"></i>Wins</h6>
-        {% if wins %}
-          {% for w in wins %}
-            <p class="small mb-2">{{ w }}</p>
-          {% endfor %}
-        {% else %}
-          <p class="small text-muted mb-0">Nothing standing out yet this month.</p>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card concern-card h-100">
-      <div class="card-body">
-        <h6 class="text-danger mb-3"><i class="bi bi-exclamation-circle me-2"></i>Concerns</h6>
-        {% if concerns %}
-          {% for c in concerns %}
-            <p class="small mb-2">{{ c.message }}
-              {% if c.cta_text %}<a href="{{ c.cta_url }}" class="d-block small">{{ c.cta_text }}</a>{% endif %}
-            </p>
-          {% endfor %}
-        {% else %}
-          <p class="small text-muted mb-0">Nothing needs attention right now.</p>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card opportunity-card h-100">
-      <div class="card-body">
-        <h6 class="text-warning mb-3"><i class="bi bi-compass me-2"></i>Opportunities</h6>
-        {% if opportunities %}
-          {% for o in opportunities %}
-            <p class="small mb-2">{{ o.message }}
-              {% if o.cta_text %}<a href="{{ o.cta_url }}" class="d-block small">{{ o.cta_text }}</a>{% endif %}
-            </p>
-          {% endfor %}
-        {% else %}
-          <p class="small text-muted mb-0">Check back after the next refresh.</p>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Entry points -->
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <a href="/consultant" class="text-decoration-none">
-      <div class="card border-secondary h-100">
-        <div class="card-body">
-          <i class="bi bi-stars text-warning fs-3 mb-2 d-block"></i>
-          <h6 class="text-light mb-1">Ask the Consultant</h6>
-          <p class="small text-muted mb-0">Build a new campaign — goal, budget, keywords, and generated ad copy, ready for your review.</p>
-        </div>
-      </div>
-    </a>
-  </div>
-  <div class="col-md-4">
-    <a href="/performance" class="text-decoration-none">
-      <div class="card border-secondary h-100">
-        <div class="card-body">
-          <i class="bi bi-graph-up-arrow text-warning fs-3 mb-2 d-block"></i>
-          <h6 class="text-light mb-1">Review Performance</h6>
-          <p class="small text-muted mb-0">Campaign results, recommendations, and what to change next.</p>
-        </div>
-      </div>
-    </a>
-  </div>
-  <div class="col-md-4">
-    <a href="/opportunities" class="text-decoration-none">
-      <div class="card border-secondary h-100">
-        <div class="card-body">
-          <i class="bi bi-compass text-warning fs-3 mb-2 d-block"></i>
-          <h6 class="text-light mb-1">Explore Opportunities</h6>
-          <p class="small text-muted mb-0">Keyword gaps, competitor moves, and ideas worth trying.</p>
-        </div>
-      </div>
-    </a>
-  </div>
-</div>
-
-<!-- Data health (compact) -->
-<div class="d-flex align-items-center gap-3 flex-wrap text-muted small mb-4">
-  <span>Data:</span>
-  {% for key, src in sources.items() %}
-    <span title="{{ key|title }}: {{ src.status }}{{ ' — ' + src.error_msg if src.status == 'error' and src.error_msg else '' }}">
-      {% if src.status == 'ok' %}
-        <span class="text-success">●</span>
-      {% elif src.status == 'error' %}
-        <span class="text-danger">●</span>
-      {% elif src.status == 'stubbed' %}
-        <span class="text-muted">●</span>
+<section class="card signals mb-4">
+  <div class="row g-0">
+    <div class="col-md-4 signal">
+      <h3 class="signal-title"><span class="dot dot-good"></span>Wins</h3>
+      {% if wins %}
+        {% for w in wins %}<p class="signal-item">{{ w }}</p>{% endfor %}
       {% else %}
-        <span class="text-muted">○</span>
+        <p class="signal-item arc-muted">Nothing standing out yet this month.</p>
       {% endif %}
-      {{ key|title }}
-    </span>
-  {% endfor %}
+    </div>
+    <div class="col-md-4 signal">
+      <h3 class="signal-title"><span class="dot dot-bad"></span>Concerns</h3>
+      {% if concerns %}
+        {% for c in concerns %}
+          <p class="signal-item">{{ c.message }}
+            {% if c.cta_text %}<a href="{{ c.cta_url }}" class="signal-link">{{ c.cta_text }}</a>{% endif %}
+          </p>
+        {% endfor %}
+      {% else %}
+        <p class="signal-item arc-muted">Nothing needs attention right now.</p>
+      {% endif %}
+    </div>
+    <div class="col-md-4 signal">
+      <h3 class="signal-title"><span class="dot dot-neutral"></span>Opportunities</h3>
+      {% if opportunities %}
+        {% for o in opportunities %}
+          <p class="signal-item">{{ o.message }}
+            {% if o.cta_text %}<a href="{{ o.cta_url }}" class="signal-link">{{ o.cta_text }}</a>{% endif %}
+          </p>
+        {% endfor %}
+      {% else %}
+        <p class="signal-item arc-muted">Check back after the next refresh.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Entry points + data health -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <section class="card link-list h-100">
+      <a href="/consultant" class="link-row">
+        <span>
+          <span class="link-title">Ask the Consultant</span>
+          <span class="link-desc">Build a new campaign — goal, budget, keywords and ad copy, ready for your review</span>
+        </span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+      <a href="/performance" class="link-row">
+        <span>
+          <span class="link-title">Review performance</span>
+          <span class="link-desc">Campaign results, recommendations and what to change next</span>
+        </span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+      <a href="/opportunities" class="link-row">
+        <span>
+          <span class="link-title">Explore opportunities</span>
+          <span class="link-desc">Keyword gaps, competitor moves and ideas worth trying</span>
+        </span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </section>
+  </div>
+  <div class="col-lg-4">
+    {% set source_names = {'webflow': 'Webflow', 'gmb': 'Business Profile', 'gsc': 'Search Console', 'google_ads': 'Google Ads (CSV)', 'google_ads_api': 'Google Ads API', 'ga4': 'GA4', 'clio': 'Clio'} %}
+    <section class="card sources h-100">
+      <h3 class="signal-title mb-2">Data sources</h3>
+      {% for key, src in sources.items() %}
+        <div class="source-row" title="{{ src.status }}{{ ' — ' + src.error_msg if src.status == 'error' and src.error_msg else '' }}">
+          <span class="d-flex align-items-center">
+            <span class="dot {% if src.status == 'ok' %}dot-good{% elif src.status == 'error' %}dot-bad{% else %}dot-off{% endif %}"></span>
+            {{ source_names.get(key, key|title) }}
+          </span>
+          <span class="arc-meta">
+            {% if src.status == 'error' %}Error{% elif src.status == 'stubbed' %}Stubbed{% elif src.last_refreshed %}{{ src.last_refreshed.strftime('%b') }} {{ src.last_refreshed.day }}{% else %}Never{% endif %}
+          </span>
+        </div>
+      {% endfor %}
+    </section>
+  </div>
 </div>
 
 {% endblock %}

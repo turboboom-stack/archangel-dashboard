@@ -1,5 +1,6 @@
 """Archangel Command Center — main Flask application."""
 
+import calendar
 import hashlib
 import hmac
 import json
@@ -146,6 +147,10 @@ def overview():
     sources = {k: CacheMetadata.get(k) for k in
                ("webflow", "gmb", "gsc", "google_ads", "google_ads_api", "ga4", "clio")}
 
+    today = date.today()
+    days_in_month = calendar.monthrange(today.year, today.month)[1]
+    pace_count = round(target["bookings"] * today.day / days_in_month)
+
     return render_template(
         "overview.html",
         target=target,
@@ -163,8 +168,10 @@ def overview():
         briefing_text=briefing_text,
         briefing_error=briefing_error,
         sources=sources,
-        today=date.today(),
-        month_name=date.today().strftime("%B"),
+        today=today,
+        days_in_month=days_in_month,
+        pace_count=pace_count,
+        month_name=today.strftime("%B"),
         is_stub=config.STUBS,
     )
 

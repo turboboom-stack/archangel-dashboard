@@ -6,7 +6,7 @@
   <title>{% block title %}Archangel{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="/static/css/dashboard.css" rel="stylesheet">
@@ -15,42 +15,34 @@
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-black border-bottom border-secondary">
   <div class="container-fluid px-4">
-    <a class="navbar-brand fw-bold text-warning" href="/">
-      <i class="bi bi-shield-fill-check me-2"></i>Archangel
-    </a>
+    <a class="navbar-brand" href="/">Archangel</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navTabs" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="navTabs">
       <ul class="navbar-nav me-auto">
         <li class="nav-item">
-          <a class="nav-link {% if request.path == '/' %}active text-warning{% endif %}" href="/">
-            <i class="bi bi-house me-1"></i>Home
+          <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">Home
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link {% if request.path == '/consultant' %}active text-warning{% endif %}" href="/consultant">
-            <i class="bi bi-stars me-1"></i>Ad Consultant
+          <a class="nav-link {% if request.path == '/consultant' %}active{% endif %}" href="/consultant">Ad Consultant
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link {% if request.path == '/performance' %}active text-warning{% endif %}" href="/performance">
-            <i class="bi bi-graph-up-arrow me-1"></i>Performance
+          <a class="nav-link {% if request.path == '/performance' %}active{% endif %}" href="/performance">Performance
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link {% if request.path == '/roadmap' %}active text-warning{% endif %}" href="/roadmap">
-            <i class="bi bi-signpost-split me-1"></i>Roadmap
+          <a class="nav-link {% if request.path == '/roadmap' %}active{% endif %}" href="/roadmap">Roadmap
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link {% if request.path == '/reviews' %}active text-warning{% endif %}" href="/reviews">
-            <i class="bi bi-star-half me-1"></i>Reviews
+          <a class="nav-link {% if request.path == '/reviews' %}active{% endif %}" href="/reviews">Reviews
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link {% if request.path == '/opportunities' %}active text-warning{% endif %}" href="/opportunities">
-            <i class="bi bi-compass me-1"></i>Opportunities
+          <a class="nav-link {% if request.path == '/opportunities' %}active{% endif %}" href="/opportunities">Opportunities
           </a>
         </li>
         <li class="nav-item dropdown">
@@ -58,17 +50,16 @@
             More
           </a>
           <ul class="dropdown-menu dropdown-menu-dark">
-            <li><a class="dropdown-item" href="/gmb"><i class="bi bi-geo-alt-fill me-2"></i>GMB</a></li>
-            <li><a class="dropdown-item" href="/content-pipeline"><i class="bi bi-pencil-square me-2"></i>Content</a></li>
-            <li><a class="dropdown-item" href="/bookings"><i class="bi bi-calendar-check me-2"></i>Bookings</a></li>
+            <li><a class="dropdown-item" href="/gmb">GMB</a></li>
+            <li><a class="dropdown-item" href="/content-pipeline">Content</a></li>
+            <li><a class="dropdown-item" href="/bookings">Bookings</a></li>
             <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="/guide"><i class="bi bi-book me-2"></i>Guide</a></li>
+            <li><a class="dropdown-item" href="/guide">Guide</a></li>
           </ul>
         </li>
       </ul>
       <div class="d-flex align-items-center gap-2">
-        <button class="btn btn-sm btn-outline-warning" onclick="refreshAll(this)">
-          <i class="bi bi-arrow-clockwise me-1"></i>Refresh All
+        <button class="btn btn-sm arc-quiet-btn" onclick="refreshAll(this)"><i class="bi bi-arrow-clockwise me-1"></i>Refresh all
         </button>
       </div>
     </div>
@@ -94,7 +85,6 @@
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
   <div id="mainToast" class="toast text-bg-dark border-secondary" role="alert">
     <div class="toast-header bg-dark text-light border-secondary">
-      <i class="bi bi-info-circle-fill me-2 text-warning"></i>
       <strong class="me-auto">Archangel</strong>
       <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
     </div>
