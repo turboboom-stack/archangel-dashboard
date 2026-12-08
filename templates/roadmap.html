@@ -371,7 +371,7 @@
       <div class="text-muted mb-2">Targets: landing page conversion ≥ {{ (100*plan.TARGETS.lp_cvr)|int }}%, lead → booking ≥ {{ (100*plan.TARGETS.lead_to_booking)|int }}%. Leads come from <code>/webhook/lead-magnet</code> (repeat downloads within 24 hours aren't counted again); bookings from Calendly/Clio with <code>utm_campaign={{ c.key }}</code>. "Guide leads → booked" matches a lead's email to any later booking, whatever link they used.</div>
       {% if t.phone_leads %}
       <div class="mb-3">
-        <div class="arc-label">Guide leads who left a phone number (newest first). Each one triggers a "call today" email.</div>
+        <div class="arc-label">Guide leads who left a phone number (newest first). Each one shows under Concerns on Home until it's marked called.</div>
         <table class="table table-dark table-sm small mb-0"><thead><tr><th>Downloaded</th><th>Name</th><th>Phone</th><th>Email</th><th></th></tr></thead>
           <tbody>{% for s in t.phone_leads %}<tr>
             <td>{{ s.created_at.strftime('%b') }} {{ s.created_at.day }}</td><td>{{ s.name or '—' }}</td>

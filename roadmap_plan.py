@@ -19,7 +19,6 @@ REVIEWERS = ["Victoria", "Chris"]
 APPROVER = "Victoria"
 REVIEWER_EMAILS = {"Victoria": "vmartin@archangeltrust.com", "Chris": "cmartin@archangeltrust.com"}
 NOTIFY_EMAIL = "Turboboomproduction@gmail.com"
-LEAD_ALERT_EMAIL = NOTIFY_EMAIL  # who gets the "guide lead left a phone number" alert; override with env LEAD_ALERT_EMAIL
 OFFICE_PHONE = "(760) 946-2233"
 OFFICE_PHONE_TEL = "+17609462233"
 

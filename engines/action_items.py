@@ -290,6 +290,26 @@ def rule_clio_token_expiring():
         )
 
 
+def rule_phone_leads_uncalled():
+    """Speed to lead: guide leads who left a phone number and haven't been marked called."""
+    from models import LeadMagnetSignup
+    pending = (db.session.query(LeadMagnetSignup)
+               .filter(LeadMagnetSignup.phone != "", LeadMagnetSignup.phone.isnot(None),
+                       LeadMagnetSignup.called_at.is_(None),
+                       LeadMagnetSignup.created_at >= datetime.utcnow() - timedelta(days=14))
+               .order_by(LeadMagnetSignup.created_at.desc()).all())
+    if not pending:
+        return None
+    newest = pending[0]
+    who = newest.name or newest.email
+    if len(pending) == 1:
+        msg = f"{who} downloaded a guide and left a phone number. Call today and offer a consultation."
+    else:
+        msg = f"{len(pending)} guide leads left a phone number and haven't been called yet, newest {who}."
+    return _item("critical", "leads", "phone_leads_uncalled", msg,
+                 cta_text="See leads", cta_url=f"/roadmap#c-{newest.campaign_key}")
+
+
 # ── Engine runner ─────────────────────────────────────────────────────────────
 
 ALL_RULES = [
@@ -306,6 +326,7 @@ ALL_RULES = [
     rule_ads_impression_share_lost_budget,
     rule_attribution_coverage_low,
     rule_clio_token_expiring,
+    rule_phone_leads_uncalled,
 ]
 
 

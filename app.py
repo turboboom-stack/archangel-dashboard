@@ -885,27 +885,9 @@ def lead_magnet_webhook():
     db.session.add(signup)
     db.session.commit()
     if phone:
-        _alert_phone_lead(signup, plan)
+        from engines import action_items as ai
+        ai.run_all()  # puts "call this lead" on Home right away
     return jsonify({"received": True, "campaign": campaign, "aspen_sent": bool(sent)})
-
-
-def _alert_phone_lead(signup, plan):
-    """Speed to lead: a guide lead who leaves a phone number is open to a call today."""
-    from connectors import gmail_connector
-    from html import escape
-    to = os.environ.get("LEAD_ALERT_EMAIL") or config._env.get("LEAD_ALERT_EMAIL") or plan.LEAD_ALERT_EMAIL
-    camp = next((c for c in plan.CAMPAIGNS if c["key"] == signup.campaign_key), None)
-    guide = camp["lead_magnet"]["title"] if camp else "a guide"
-    who = signup.name or signup.email
-    text = (f"{who} downloaded {guide} and left a phone number: {signup.phone}\n"
-            f"Email: {signup.email}\nCampaign: {signup.campaign_key}\n\n"
-            f"Suggested: call today and offer a consultation. Mark it called on the roadmap: "
-            f"{plan.DASHBOARD_URL}/roadmap#c-{signup.campaign_key}")
-    html = "<p>" + escape(text).replace("\n", "<br>") + "</p>"
-    try:
-        gmail_connector.send(to, f"Call today: new guide lead {who}", html, text)
-    except Exception:
-        app.logger.exception("Phone-lead alert failed for signup %s", signup.id)
 
 
 @app.route("/api/leads/<int:signup_id>/called", methods=["POST"])
@@ -914,6 +896,8 @@ def mark_lead_called(signup_id):
     s = db.session.get(LeadMagnetSignup, signup_id) or abort(404)
     s.called_at = None if s.called_at else datetime.utcnow()
     db.session.commit()
+    from engines import action_items as ai
+    ai.run_all()
     return jsonify({"called": bool(s.called_at)})
 
 
