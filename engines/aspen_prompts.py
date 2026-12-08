@@ -34,6 +34,16 @@ def landing_page(c, master=None):
     utm = f"utm_source=google&utm_medium=cpc&utm_campaign={c['key']}"
     sections = "\n".join(f"{i}. {s}" for i, s in enumerate(lp["sections"], 1))
     headlines = ", ".join(f'"{h}"' for h in c["ads"]["headlines"][:4])
+    booking = f"{plan.BOOKING_URL}?{utm}"
+    if lp.get("primary_cta") == "book":
+        hero_buttons = f"""- Primary button: "Book Your Consultation" → {booking}
+- Secondary button: "Get {lm['title']}" (scrolls to the form)
+- These visitors searched for an attorney, so booking comes first. Put the guide form under the fold with a short \
+"Not ready to book? Get the guide instead" heading."""
+    else:
+        hero_buttons = f"""- Primary button: "Get {lm['title']}" (scrolls to the form)
+- Secondary button: "Schedule a Consultation" → {booking}"""
+    thank_you = f"""{booking}&name={{name}}&email={{email}}"""
     return f"""Please build a new landing page on archangeltrust.com for our "{c['name']}" Google Ads campaign.
 
 URL: {plan.SITE}{lp['slug']}
@@ -48,21 +58,32 @@ MESSAGE MATCH: People arrive from ads saying things like {headlines}. The headli
 HERO
 - H1: {lp['headline']}
 - Subhead: {lp['sub']}
-- Primary button: "Get {lm['title']}" (scrolls to the form)
-- Secondary button: "Schedule a Consultation" → {plan.BOOKING_URL}?{utm}
+{hero_buttons}
+- Tap-to-call line under the buttons: "Prefer to talk? Call {plan.OFFICE_PHONE}" as a tel:{plan.OFFICE_PHONE_TEL} link that \
+fires GA4 event phone_click.
 - Trust line under the buttons: "15+ years · 4.8 stars on Google · Apple Valley office"
 
 PAGE SECTIONS (top to bottom)
 {sections}
 
-LEAD FORM (place in the hero on desktop, directly under it on mobile, and repeat at the bottom)
-- Heading: "Get {lm['title']}" - {lm['format']}: {lm['contents']}
-- Fields: Name, Email, Phone (Phone optional)
+LEAD FORM ({'below the fold, and repeated at the bottom' if lp.get('primary_cta') == 'book' else 'in the hero on desktop, directly under it on mobile, and repeat at the bottom'})
+- Heading: "Get {lm['title']}" ({lm['format']})
+- Beside the form: a cover mockup of the guide and 3-5 "What's inside" bullets drawn from: {lm['contents']}
+- Fields: Name, Email, Phone. Under the phone field: "Add your phone if you'd like a call from our office (optional)".
+- Button: "Send me the guide" (not "Submit"). Disable it and show a loading state while sending; show a clear error \
+message if the send fails. Validate the email inline and suggest a fix for obvious typos (gmial.com, yaho.com).
+- Under the button: "We'll email it to you. No spam; unsubscribe anytime. We never share your information."
 - Hidden field: campaign = {c['key']} (also capture gclid and utm_* from the URL into hidden fields)
 - On submit: POST the form to our dashboard webhook {plan.DASHBOARD_URL}/webhook/lead-magnet (JSON, fields as named above) \
-so the lead goes to Aspen tagged campaign={c['key']}, then show a thank-you message with the PDF download link and a \
-"Schedule a Consultation" button.
+so the lead goes to Aspen tagged campaign={c['key']}.
 - Fire GA4 event form_submit (form_name="{c['key']}") and the Google Ads conversion on success.
+
+THANK-YOU STATE (replaces the form after a successful submit; also serve it at {lp['slug']}/thank-you, noindex)
+1. "Your guide is on its way. Download it now:" with the link {plan.SITE}/guides/{c['key']}.pdf
+2. Heading: "Want us to look at your situation?" and 3 short bullets on what a consultation is: about an hour with \
+Victoria P. Martin; in the Apple Valley office or by video; you leave knowing what you need. No prices, never "free".
+3. Button "Choose a consultation time" → {thank_you}, filling name and email from the form they just submitted.
+4. "Prefer to talk? Call {plan.OFFICE_PHONE}" as a tel:{plan.OFFICE_PHONE_TEL} link (fires phone_click).
 
 COPY RULES
 - Firm name: {plan.FIRM_NAME}. Attorney: Victoria P. Martin.
@@ -110,6 +131,7 @@ CONTENTS: {lm['contents']}
 STRUCTURE
 - Cover (for a guide of 1-2 pages, a title band at the top of page 1 instead): the title, a one-line promise ("{c['hook']}"), our logo, and "Prepared by {plan.FIRM_NAME}".
 - Body: the contents above, as scannable sections with headings, short paragraphs, tables and checkboxes where they fit.
+- Second-to-last page, "What your answers mean": {lm.get('bridge', 'a short page that turns the reader\'s answers into a clear next step')}
 - Last page: "Ready to put this in place?" with a short paragraph, a "Schedule a Consultation" button linking to \
 {plan.BOOKING_URL}?{utm}, our phone number, the Apple Valley office address and archangeltrust.com.
 - Footer on every page: {plan.FIRM_NAME} · archangeltrust.com · page number.
@@ -152,14 +174,28 @@ is free; you can say that). Don't quote what we charge. Send me everything to re
 {_master_block(master).replace('this page', 'these materials').replace("build this page", "create these materials")}"""
 
 
+EMAIL_RULES = f"""RULES FOR EVERY EMAIL
+- One job per email and one primary button. Day 0's button is the guide download. Teaching emails link to the blog \
+or guide, with the consultation as a plain P.S. link only. Offer emails use a "Choose a consultation time" button.
+- Booking links prefill the reader: {plan.BOOKING_URL}?name={{{{first_name}}}}&email={{{{email}}}}&utm_source=aspen&utm_medium=email&utm_campaign=<campaign>
+- Subject line 40-60 characters, plain and specific. No fake "Re:"/"Fwd:", no emoji, no em dashes.
+- Preview text 90-140 characters that adds to the subject instead of repeating it. Write one for each email.
+- Open with the reason you're writing. No "I hope this finds you well", "just checking in" or "in today's world".
+- Avoid "it's not X, it's Y" contrasts, "no X, no Y, no Z" lists and colon reveals. Plain, warm English for families.
+- Length: 150-250 words for teaching emails; under 120 for Day 0 and offer emails.
+- Sign off as Victoria P. Martin, Attorney, {plan.FIRM_NAME}. Reply-to goes to a monitored firm inbox, never no-reply.
+- Footer: {plan.FIRM_NAME}, 16191 Kamana Rd, Suite 202, Apple Valley, CA 92307, {plan.OFFICE_PHONE}, and an unsubscribe link.
+- Never say "free consultation". Don't quote what we charge. Family examples are clearly labeled hypotheticals."""
+
+
 def email_sequence(c, master=None):
     rows = "\n".join(f"- Day {e['day']}: subject \"{e['subject']}\": {e['goal']}" for e in c["sequence"])
     return f"""Please build an automated email sequence for the "{c['name']}" campaign.
 
 Trigger: a contact is created with property campaign = "{c['key']}" (they downloaded {c['lead_magnet']['title']}).
-Exit: stop the sequence as soon as they book a consultation.
-From: Victoria P. Martin, {plan.FIRM_NAME}. Every email ends with a "Schedule a Consultation" button → \
-{plan.BOOKING_URL}?utm_source=aspen&utm_medium=email&utm_campaign={c['key']}
+Exit conditions: "Form submitted" (the dashboard sends a form_submitted event when they book a consultation) and unsubscribe.
+At the end: add the tag nurture-evergreen so they move to the monthly evergreen sequence.
+From: Victoria P. Martin, {plan.FIRM_NAME}.
 
 Emails:
 {rows}
@@ -167,6 +203,29 @@ Emails:
 The Day 0 email delivers the guide as a link to {plan.SITE}/guides/{c['key']}.pdf (the PDF is created separately; \
 check that link works before turning the sequence on). Use the campaign's email header banner at the top of each email.
 
-Rules: short (120-200 words), personal, one call to action each. Never say "free consultation". Don't quote what we charge.
+{EMAIL_RULES.replace('<campaign>', c['key'])}
+
+For each email, send me back: subject, preview text, the primary button (label and link) and the body.
 
 {_master_block(master).replace('this page', 'these emails').replace("build this page", "build these emails")}"""
+
+
+def evergreen_sequence():
+    rows = "\n".join(f"- Month {e['month']}: subject \"{e['subject']}\": {e['goal']}" for e in plan.EVERGREEN_SEQUENCE)
+    return f"""Please build one monthly email sequence called "Evergreen nurture" for leads who finished a campaign \
+sequence without booking.
+
+Trigger: the tag nurture-evergreen is added (every campaign sequence adds it on its last email).
+Cadence: one email a month for 6 months, then the sequence ends.
+Exit conditions: "Form submitted" (sent when they book a consultation) and unsubscribe.
+From: Victoria P. Martin, {plan.FIRM_NAME}.
+
+Emails:
+{rows}
+
+For each email, pick one published post from archangeltrust.com/blog that fits the topic and link it as the main \
+button. The consultation goes in a P.S. link only, except the Month 6 email.
+
+{EMAIL_RULES.replace('<campaign>', 'evergreen')}
+
+For each email, send me back: subject, preview text, the primary button (label and link) and the body."""

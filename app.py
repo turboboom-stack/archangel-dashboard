@@ -45,6 +45,10 @@ with app.app_context():
             if _col not in _existing_cp:
                 _conn.execute(text(f"ALTER TABLE campaign_packages ADD COLUMN {_col} {_typedef}"))
 
+        _existing_lm = {row[1] for row in _conn.execute(text("PRAGMA table_info(lead_magnet_signups)"))}
+        if _existing_lm and "called_at" not in _existing_lm:
+            _conn.execute(text("ALTER TABLE lead_magnet_signups ADD COLUMN called_at DATETIME"))
+
         _existing_bd = {row[1] for row in _conn.execute(text("PRAGMA table_info(blog_drafts)"))}
         for _col, _typedef in [
             ("review_token",       "VARCHAR(64)"),
@@ -454,6 +458,40 @@ def _refresh_review_status(draft):
     draft.updated_at = datetime.utcnow()
 
 
+def _lead_to_booking(key):
+    """Unique guide leads for a campaign, how many later booked (matched by email, any
+    source), the rate and the median days from download to booking, plus phone leads."""
+    from models import LeadMagnetSignup
+    from statistics import median
+    from zoneinfo import ZoneInfo
+    from datetime import timezone
+    signups = LeadMagnetSignup.query.filter_by(campaign_key=key).order_by(LeadMagnetSignup.created_at).all()
+    first_by_email = {}
+    for s in signups:
+        if s.email:
+            first_by_email.setdefault(s.email.strip().lower(), s)
+    booked_days = []
+    if first_by_email:
+        rows = (db.session.query(db.func.lower(ClioBooking.email), db.func.min(ClioBooking.booking_date))
+                .filter(db.func.lower(ClioBooking.email).in_(list(first_by_email)))
+                .group_by(db.func.lower(ClioBooking.email)).all())
+        pacific = ZoneInfo("America/Los_Angeles")
+        for em, booked in rows:
+            # signups are stored in UTC; booking dates are local calendar dates
+            signed_up = first_by_email[em].created_at.replace(tzinfo=timezone.utc).astimezone(pacific).date()
+            if booked and booked >= signed_up:
+                booked_days.append((booked - signed_up).days)
+    unique = len(first_by_email)
+    phone_leads = [s for s in reversed(signups) if s.phone][:10]
+    return {
+        "unique_leads": unique,
+        "booked_leads": len(booked_days),
+        "lead_booking": len(booked_days) / unique if unique else None,
+        "days_to_book": median(booked_days) if booked_days else None,
+        "phone_leads": phone_leads,
+    }
+
+
 @app.route("/roadmap")
 def roadmap():
     import roadmap_plan as plan
@@ -483,6 +521,7 @@ def roadmap():
                "cost": sum(m.cost or 0 for m in metrics), "lp_visits": sum(m.lp_visits or 0 for m in metrics)}
         tot["leads"] = signups.get(c["key"], 0)
         tot["bookings"] = bookings.get(c["key"], 0)
+        tot.update(_lead_to_booking(c["key"]))
         tot["ctr"] = tot["clicks"] / tot["impressions"] if tot["impressions"] else None
         tot["lp_cvr"] = tot["leads"] / tot["lp_visits"] if tot["lp_visits"] else None
         tot["cpl"] = tot["cost"] / tot["leads"] if tot["leads"] else None
@@ -504,6 +543,7 @@ def roadmap():
     week0_done = sum(k in done for k, _, _ in plan.WEEK0_TASKS)
     total_tasks = len(plan.all_task_keys())
     return render_template("roadmap.html", plan=plan, campaigns=campaigns, done=done,
+                           evergreen_prompt=aspen_prompts.evergreen_sequence(),
                            week0_done=week0_done, total_done=len(done & set(plan.all_task_keys())),
                            total_tasks=total_tasks, today=today)
 
@@ -826,6 +866,16 @@ def lead_magnet_webhook():
     if campaign not in plan.CAMPAIGN_KEYS:
         campaign = "unknown"
 
+    # A double-click or a second download within a day isn't a new lead.
+    if email:
+        recent = (LeadMagnetSignup.query
+                  .filter(db.func.lower(LeadMagnetSignup.email) == email.lower(),
+                          LeadMagnetSignup.campaign_key == campaign,
+                          LeadMagnetSignup.created_at >= datetime.utcnow() - timedelta(hours=24))
+                  .first())
+        if recent:
+            return jsonify({"received": True, "campaign": campaign, "duplicate": True})
+
     first, _, last = name.partition(" ")
     sent = aspen_connector.send_contact_created(
         email, first_name=first, last_name=last,
@@ -834,7 +884,37 @@ def lead_magnet_webhook():
     signup = LeadMagnetSignup(campaign_key=campaign, email=email, name=name, phone=phone, aspen_sent=bool(sent))
     db.session.add(signup)
     db.session.commit()
+    if phone:
+        _alert_phone_lead(signup, plan)
     return jsonify({"received": True, "campaign": campaign, "aspen_sent": bool(sent)})
+
+
+def _alert_phone_lead(signup, plan):
+    """Speed to lead: a guide lead who leaves a phone number is open to a call today."""
+    from connectors import gmail_connector
+    from html import escape
+    to = os.environ.get("LEAD_ALERT_EMAIL") or config._env.get("LEAD_ALERT_EMAIL") or plan.LEAD_ALERT_EMAIL
+    camp = next((c for c in plan.CAMPAIGNS if c["key"] == signup.campaign_key), None)
+    guide = camp["lead_magnet"]["title"] if camp else "a guide"
+    who = signup.name or signup.email
+    text = (f"{who} downloaded {guide} and left a phone number: {signup.phone}\n"
+            f"Email: {signup.email}\nCampaign: {signup.campaign_key}\n\n"
+            f"Suggested: call today and offer a consultation. Mark it called on the roadmap: "
+            f"{plan.DASHBOARD_URL}/roadmap#c-{signup.campaign_key}")
+    html = "<p>" + escape(text).replace("\n", "<br>") + "</p>"
+    try:
+        gmail_connector.send(to, f"Call today: new guide lead {who}", html, text)
+    except Exception:
+        app.logger.exception("Phone-lead alert failed for signup %s", signup.id)
+
+
+@app.route("/api/leads/<int:signup_id>/called", methods=["POST"])
+def mark_lead_called(signup_id):
+    from models import LeadMagnetSignup
+    s = db.session.get(LeadMagnetSignup, signup_id) or abort(404)
+    s.called_at = None if s.called_at else datetime.utcnow()
+    db.session.commit()
+    return jsonify({"called": bool(s.called_at)})
 
 
 # ── API endpoints ─────────────────────────────────────────────────────────────
@@ -1291,6 +1371,11 @@ def calendly_webhook():
         email=email or None, phone=phone or None, gclid=gclid or None,
         campaign=campaign, source=source, notes=f"Calendly booking: {name}",
     )
+
+    # Booking ends whatever nurture sequence they're in: every sequence exits on form_submitted.
+    if email and body.get("event") != "invitee.canceled":
+        from connectors import aspen_connector
+        aspen_connector.send_status_change_exit(email)
 
     from engines import action_items as ai
     ai.run_all()

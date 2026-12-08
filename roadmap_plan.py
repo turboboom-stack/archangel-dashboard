@@ -19,6 +19,26 @@ REVIEWERS = ["Victoria", "Chris"]
 APPROVER = "Victoria"
 REVIEWER_EMAILS = {"Victoria": "vmartin@archangeltrust.com", "Chris": "cmartin@archangeltrust.com"}
 NOTIFY_EMAIL = "Turboboomproduction@gmail.com"
+LEAD_ALERT_EMAIL = NOTIFY_EMAIL  # who gets the "guide lead left a phone number" alert; override with env LEAD_ALERT_EMAIL
+OFFICE_PHONE = "(760) 946-2233"
+OFFICE_PHONE_TEL = "+17609462233"
+
+CONSULT_EXPLAINER = ("What happens in a consultation: about an hour with Victoria P. Martin, in the Apple Valley office or "
+                     "by video; what to bring; you leave knowing what you need; the consultation fee is credited toward "
+                     "your plan if you go ahead (no dollar amounts, never 'free'). Consult CTA.")
+PROOF_GOAL = ("2-3 real Google reviews (Jordan supplies the quotes; first name and last initial only; add \"Testimonials "
+              "don't guarantee a similar outcome.\"). Don't cite a star rating unless Jordan supplies it.")
+
+# After a campaign sequence ends, leads move here (Aspen tag nurture-evergreen) so a
+# procrastinated decision isn't dropped after two weeks.
+EVERGREEN_SEQUENCE = [
+    {"month": 1, "subject": "The one estate planning question we hear most", "goal": "Answer it in plain language; link one recent blog post; P.S. consult link"},
+    {"month": 2, "subject": "What changes when you buy or refinance a home", "goal": "Why the deed needs to stay in the trust; link a blog post; P.S. consult link"},
+    {"month": 3, "subject": "Naming guardians for your kids", "goal": "What happens if no guardian is named; link a blog post; P.S. consult link"},
+    {"month": 4, "subject": "Your beneficiary forms can override your will", "goal": "Check retirement accounts and life insurance; link a blog post; P.S. consult link"},
+    {"month": 5, "subject": "If a parent's health is changing", "goal": "Powers of attorney and healthcare directives; link a blog post; P.S. consult link"},
+    {"month": 6, "subject": "Still thinking it over?", "goal": "Short, warm check-in from Victoria; invite a reply or a consultation; then end the sequence"},
+]
 REMINDER_DAYS = 2
 
 # Owner approval drives the whole timeline: nothing for a campaign (landing page, ads,
@@ -110,7 +130,7 @@ _CAMPAIGNS = [
         "source_blogs": ["when-probate-is-not-required-california", "when-probate-is-required-california", "who-pays-probate-attorney-fees-california"],
         "new_blog": {"title": "California Probate Fees: 2026 Statutory Cost Breakdown", "slug": "how-much-does-probate-cost-california",
                      "target_kw": "california probate fees", "angle": "Walk through §10810 statutory fees with 3 home-value examples ($350K / $450K / $800K), then show the living-trust alternative. CTA to the guide."},
-        "landing_page": {"slug": "/avoid-probate", "headline": "Keep Your Home Out of Probate Court",
+        "landing_page": {"primary_cta": "book", "slug": "/avoid-probate", "headline": "Keep Your Home Out of Probate Court",
                          "sub": "California probate can cost your family $24,000+ and take over a year. A living trust avoids it. Here's how.",
                          "sections": ["The real cost of probate (fee table with $350K/$450K/$650K examples)",
                                       "3 steps to avoid probate: 1) inventory assets 2) create and fund a living trust 3) name successors",
@@ -118,7 +138,8 @@ _CAMPAIGNS = [
                                       "Why Archangel: 15+ years, 4.8 stars on Google, Apple Valley office",
                                       "Lead magnet form + Book a Consultation button"]},
         "lead_magnet": {"title": "The California Probate-Avoidance Guide", "format": "6-page PDF",
-                        "contents": "Probate fee table, 5 assets that skip probate, living-trust funding checklist, 3 family case studies."},
+                        "contents": "Probate fee table, 5 assets that skip probate, living-trust funding checklist, 3 family case studies.",
+                        "bridge": "Your funding check: if any box on the funding checklist is unchecked, your home may still go through probate. Bring this page to your consultation."},
         "ads": {
             "ad_group": "AV | Avoid Probate",
             "keywords": ["[how to avoid probate in california]", "\"avoid probate california\"", "\"living trust to avoid probate\"",
@@ -140,8 +161,9 @@ _CAMPAIGNS = [
             {"day": 2, "subject": "What probate actually costs a High Desert family", "goal": "Fee math on a $450K home; why it comes out of the inheritance"},
             {"day": 5, "subject": "\"We thought a will was enough\"", "goal": "Story: will still goes through probate; trust doesn't"},
             {"day": 8, "subject": "The 3 questions to answer before you build a trust", "goal": "Objection handling: cost, time, complexity"},
-            {"day": 11, "subject": "Should we look at your situation together?", "goal": "Direct consult CTA + 4.8-star reviews"},
-            {"day": 14, "subject": "Last note on probate (for now)", "goal": "Soft close; move to monthly newsletter"},
+            {"day": 10, "subject": "What a consultation with us looks like", "goal": CONSULT_EXPLAINER},
+            {"day": 12, "subject": "Should we look at your situation together?", "goal": "Direct consult CTA + " + PROOF_GOAL},
+            {"day": 14, "subject": "Last note on probate (for now)", "goal": "Soft close; then move them to the evergreen monthly nurture"},
         ],
     },
     {
@@ -155,13 +177,14 @@ _CAMPAIGNS = [
         "source_blogs": ["what-is-the-best-trust-to-avoid-probate", "do-i-need-a-living-trust-or-a-will-in-california", "how-to-set-up-a-living-trust-in-san-diego-california"],
         "new_blog": {"title": "Living Trust vs. Will in California: Which Do You Actually Need?", "slug": "living-trust-vs-will-california",
                      "target_kw": "living trust vs will california", "angle": "Side-by-side table (cost, probate, privacy, incapacity). Decision checklist. CTA to the checklist download."},
-        "landing_page": {"slug": "/living-trust", "headline": "Your Living Trust, Done Right",
+        "landing_page": {"primary_cta": "book", "slug": "/living-trust", "headline": "Your Living Trust, Done Right",
                          "sub": "Avoid probate, protect your family, and keep your affairs private, with a firm that has done this for more than 15 years.",
                          "sections": ["Trust vs will comparison table", "What's included: trust, pour-over will, POA, healthcare directive",
                                       "The process in 3 steps (consult, draft and sign, fund)", "FAQs: cost, timing, \"do I have enough assets?\"",
                                       "Reviews + Book a Consultation"]},
         "lead_magnet": {"title": "Living Trust vs. Will: The 10-Minute Checklist", "format": "2-page PDF",
-                        "contents": "10 yes/no questions that tell you if you need a trust, plus a document checklist to bring to your consult."},
+                        "contents": "10 yes/no questions that tell you if you need a trust, plus a document checklist to bring to your consult.",
+                        "bridge": "Your score: 3 or more 'yes' answers usually means a living trust fits better than a will alone. Bring this checklist and the document list to your consultation."},
         "ads": {
             "ad_group": "AV | Living Trust",
             "keywords": ["[living trust attorney]", "\"living trust attorney near me\"", "\"living trust lawyer\"", "[living trust near me]",
@@ -182,8 +205,9 @@ _CAMPAIGNS = [
             {"day": 2, "subject": "What actually goes into a living trust", "goal": "Explain the 4-document package"},
             {"day": 5, "subject": "The step most trusts skip (and why it matters)", "goal": "Funding the trust; DIY failure mode"},
             {"day": 8, "subject": "What does a living trust cost?", "goal": "Cost framing vs probate cost (link to Avoid Probate LP)"},
-            {"day": 11, "subject": "Ready to get yours started?", "goal": "Consult CTA + what to bring"},
-            {"day": 14, "subject": "Quick question", "goal": "Reply-to-engage: \"What's holding you back?\""},
+            {"day": 11, "subject": "What a consultation with us looks like", "goal": CONSULT_EXPLAINER + " Include the document checklist from the guide."},
+            {"day": 13, "subject": "Ready to get yours started?", "goal": "Consult CTA + " + PROOF_GOAL},
+            {"day": 15, "subject": "What's holding up your trust?", "goal": "Reply-to-engage: \"What's holding you back?\" Then move them to the evergreen monthly nurture"},
         ],
     },
     {
@@ -197,12 +221,13 @@ _CAMPAIGNS = [
         "source_blogs": ["are-probate-records-public-california"],
         "new_blog": {"title": "Are Trusts Public Record in California? (And Why It Matters)", "slug": "are-trusts-public-record-california",
                      "target_kw": "are trusts public record in california", "angle": "Contrast probate's public file with a private trust. Real examples of what's visible. CTA to the privacy checklist."},
-        "landing_page": {"slug": "/keep-it-private", "headline": "Keep Your Family's Affairs Out of Public Record",
+        "landing_page": {"primary_cta": "guide", "slug": "/keep-it-private", "headline": "Keep Your Family's Affairs Out of Public Record",
                          "sub": "Probate files are public: assets, debts, heirs. A living trust keeps it private.",
                          "sections": ["What a probate file reveals (example redacted docket)", "Who reads them: investors, scammers, estranged relatives",
                                       "How a trust keeps it private", "Checklist download + Book a Consultation"]},
         "lead_magnet": {"title": "The Estate Privacy Checklist", "format": "1-page PDF",
-                        "contents": "8 things that become public in probate and the document that keeps each private."},
+                        "contents": "8 things that become public in probate and the document that keeps each private.",
+                        "bridge": "Count your 'public' items: 3 or more means your family's details would end up in a court file anyone can read. A consultation shows which documents keep each one private."},
         "ads": {
             "ad_group": "AV | Privacy",
             "keywords": ["\"are probate records public\"", "\"are wills public record\"", "\"keep estate private\"",
@@ -218,9 +243,11 @@ _CAMPAIGNS = [
         },
         "sequence": [
             {"day": 0, "subject": "Your Estate Privacy Checklist", "goal": "Deliver PDF"},
-            {"day": 3, "subject": "What a stranger can learn from a probate file", "goal": "Concrete, redacted example"},
-            {"day": 7, "subject": "Wills are public. Trusts aren't.", "goal": "Explain the difference simply"},
-            {"day": 10, "subject": "Protecting your family's privacy", "goal": "Consult CTA"},
+            {"day": 3, "subject": "What a stranger can learn from a probate file", "goal": "Concrete, clearly labeled hypothetical example (never a real family's file)"},
+            {"day": 6, "subject": "Wills are public. Trusts aren't.", "goal": "Explain the difference simply"},
+            {"day": 8, "subject": "What a consultation with us looks like", "goal": CONSULT_EXPLAINER},
+            {"day": 10, "subject": "Protecting your family's privacy", "goal": "Consult CTA + " + PROOF_GOAL},
+            {"day": 14, "subject": "One more thing about privacy", "goal": "Soft close; then move them to the evergreen monthly nurture"},
         ],
     },
     {
@@ -234,12 +261,13 @@ _CAMPAIGNS = [
         "source_blogs": ["when-to-start-estate-planning", "estate-planning-checklist", "what-are-common-estate-planning-mistakes"],
         "new_blog": {"title": "5 Estate Planning Moves to Make Before the New Year", "slug": "estate-planning-before-new-year",
                      "target_kw": "when to start estate planning", "angle": "Year-end checklist: beneficiaries, trust funding, guardians, POA, family talk over the holidays. CTA to the 2027 checklist."},
-        "landing_page": {"slug": "/plan-for-2027", "headline": "Start 2027 With Your Estate Plan Done",
+        "landing_page": {"primary_cta": "guide", "slug": "/plan-for-2027", "headline": "Start 2027 With Your Estate Plan Done",
                          "sub": "Book in December and we'll have your plan drafted in the new year.",
                          "sections": ["Why now: family time, tax year, health changes", "The 2027 checklist preview",
                                       "What's in a complete plan", "Limited January signing slots + Book a Consultation"]},
         "lead_magnet": {"title": "The 2027 Estate Planning Checklist", "format": "2-page PDF",
-                        "contents": "12-item checklist + a holiday family-conversation guide."},
+                        "contents": "12-item checklist + a holiday family-conversation guide.",
+                        "bridge": "Any item you marked 'not sure' is exactly what we cover in a consultation. Bring this checklist with you."},
         "ads": {
             "ad_group": "AV | Plan Before 2027",
             "keywords": ["\"when to start estate planning\"", "\"estate planning checklist\"", "\"estate planning attorney near me\"",
@@ -260,8 +288,10 @@ _CAMPAIGNS = [
             {"day": 0, "subject": "Your 2027 Estate Planning Checklist", "goal": "Deliver PDF"},
             {"day": 2, "subject": "A holiday conversation worth having", "goal": "Family conversation guide"},
             {"day": 6, "subject": "The 3 most common estate planning mistakes", "goal": "Link to blog; build urgency"},
+            {"day": 8, "subject": "What a consultation with us looks like", "goal": CONSULT_EXPLAINER},
             {"day": 10, "subject": "January signing slots", "goal": "Scarcity + consult CTA"},
-            {"day": 14, "subject": "Happy New Year from Archangel", "goal": "Soft close"},
+            {"day": 12, "subject": "What families tell us afterward", "goal": PROOF_GOAL},
+            {"day": 14, "subject": "Happy New Year from Archangel", "goal": "Soft close; then move them to the evergreen monthly nurture"},
         ],
     },
 ]

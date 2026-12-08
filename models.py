@@ -353,6 +353,7 @@ class LeadMagnetSignup(db.Model):
     name = db.Column(db.String(256))
     phone = db.Column(db.String(64))
     aspen_sent = db.Column(db.Boolean, default=False)
+    called_at = db.Column(db.DateTime, nullable=True)
 
 
 class BlogDraft(db.Model):

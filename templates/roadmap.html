@@ -364,11 +364,22 @@
     <div class="tab-pane fade" id="{{ c.key }}-report">
       {% set t = c.totals %}
       <div class="row g-3 mb-3 text-center">
-        {% for label, val in [('Impressions', "{:,}".format(t.impressions)), ('Clicks', t.clicks), ('CTR', ('%.1f%%' % (100*t.ctr)) if t.ctr is not none else '—'), ('Spend', '$%.0f' % t.cost), ('Guide leads', t.leads), ('LP conv. rate', ('%.1f%%' % (100*t.lp_cvr)) if t.lp_cvr is not none else '—'), ('Cost / lead', ('$%.0f' % t.cpl) if t.cpl is not none else '—'), ('Bookings', t.bookings)] %}
+        {% for label, val in [('Impressions', "{:,}".format(t.impressions)), ('Clicks', t.clicks), ('CTR', ('%.1f%%' % (100*t.ctr)) if t.ctr is not none else '—'), ('Spend', '$%.0f' % t.cost), ('Guide leads', t.leads), ('LP conv. rate', ('%.1f%%' % (100*t.lp_cvr)) if t.lp_cvr is not none else '—'), ('Cost / lead', ('$%.0f' % t.cpl) if t.cpl is not none else '—'), ('Bookings', t.bookings), ('Guide leads → booked', '%d of %d' % (t.booked_leads, t.unique_leads)), ('Lead → booking', ('%.0f%%' % (100*t.lead_booking)) if t.lead_booking is not none else '—'), ('Days to book (median)', ('%g' % t.days_to_book) if t.days_to_book is not none else '—')] %}
         <div class="col-6 col-md-3 col-xl"><div class="p-2 rounded border border-secondary"><div class="rm-num">{{ val }}</div><small class="text-muted">{{ label }}</small></div></div>
         {% endfor %}
       </div>
-      <div class="text-muted mb-2">Targets: landing page conversion ≥ {{ (100*plan.TARGETS.lp_cvr)|int }}%, lead → booking ≥ {{ (100*plan.TARGETS.lead_to_booking)|int }}%. Leads come from <code>/webhook/lead-magnet</code>; bookings from Calendly/Clio with <code>utm_campaign={{ c.key }}</code>.</div>
+      <div class="text-muted mb-2">Targets: landing page conversion ≥ {{ (100*plan.TARGETS.lp_cvr)|int }}%, lead → booking ≥ {{ (100*plan.TARGETS.lead_to_booking)|int }}%. Leads come from <code>/webhook/lead-magnet</code> (repeat downloads within 24 hours aren't counted again); bookings from Calendly/Clio with <code>utm_campaign={{ c.key }}</code>. "Guide leads → booked" matches a lead's email to any later booking, whatever link they used.</div>
+      {% if t.phone_leads %}
+      <div class="mb-3">
+        <div class="arc-label">Guide leads who left a phone number (newest first). Each one triggers a "call today" email.</div>
+        <table class="table table-dark table-sm small mb-0"><thead><tr><th>Downloaded</th><th>Name</th><th>Phone</th><th>Email</th><th></th></tr></thead>
+          <tbody>{% for s in t.phone_leads %}<tr>
+            <td>{{ s.created_at.strftime('%b') }} {{ s.created_at.day }}</td><td>{{ s.name or '—' }}</td>
+            <td><a href="tel:{{ s.phone }}">{{ s.phone }}</a></td><td>{{ s.email }}</td>
+            <td class="text-end"><button class="btn btn-sm arc-quiet-btn rm-called" data-id="{{ s.id }}">{% if s.called_at %}Called {{ s.called_at.strftime('%b') }} {{ s.called_at.day }}{% else %}Mark called{% endif %}</button></td>
+          </tr>{% endfor %}</tbody></table>
+      </div>
+      {% endif %}
       {% if c.metrics %}
       <table class="table table-dark table-sm small"><thead><tr><th>Week of</th><th>Impr.</th><th>Clicks</th><th>Spend</th><th>LP visits</th></tr></thead>
         <tbody>{% for m in c.metrics %}<tr><td>{{ m.week_start }}</td><td>{{ m.impressions }}</td><td>{{ m.clicks }}</td><td>${{ '%.2f' % m.cost }}</td><td>{{ m.lp_visits }}</td></tr>{% endfor %}</tbody></table>
@@ -388,7 +399,34 @@
 </div>
 {% endfor %}
 
+<div class="card border-secondary mb-4" id="evergreen">
+  <div class="card-body">
+    <h5 class="mb-1">Evergreen nurture (after every campaign)</h5>
+    <div class="text-muted mb-3">Leads who finish a campaign sequence without booking get the tag <code>nurture-evergreen</code> and one email a month for 6 months. Build it once in Aspen.</div>
+    <div class="table-responsive mb-3">
+      <table class="table table-dark table-sm small mb-0">
+        <thead><tr><th>Month</th><th>Subject</th><th>Job of this email</th></tr></thead>
+        <tbody>{% for e in plan.EVERGREEN_SEQUENCE %}<tr><td>{{ e.month }}</td><td class="fw-bold">{{ e.subject }}</td><td>{{ e.goal }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center">
+      <strong><i class="bi bi-robot me-1"></i>Aspen agent prompt: build the evergreen sequence</strong>
+      <button class="btn btn-sm btn-outline-warning" data-copy="em-evergreen">Copy prompt</button>
+    </div>
+    <div class="rm-prompt" id="em-evergreen">{{ evergreen_prompt }}</div>
+  </div>
+</div>
+
 <script>
+document.querySelectorAll('.rm-called').forEach(function (b) {
+  b.addEventListener('click', function () {
+    b.disabled = true;
+    fetch('/api/leads/' + b.dataset.id + '/called', {method: 'POST'})
+      .then(function (r) { return r.json(); })
+      .then(function (j) { var d = new Date(); b.textContent = j.called ? 'Called ' + d.toLocaleString('en-US', {month: 'short'}) + ' ' + d.getDate() : 'Mark called'; })
+      .finally(function () { b.disabled = false; });
+  });
+});
 document.querySelectorAll('[data-copy]').forEach(function (b) {
   b.addEventListener('click', function () {
     var el = document.getElementById(b.dataset.copy);
