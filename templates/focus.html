@@ -119,13 +119,12 @@
   {% if s.generate_key %}
   <div class="fx-card"><button class="btn fx-btn fx-btn-primary fx-post" data-url="/api/roadmap/blog/{{ s.generate_key }}/generate" data-busy="Writing… about a minute" data-poll="1">Write the draft</button><div class="fx-msg"></div></div>
   {% endif %}
-  {% if s.record_draft_id %}
+  {% if s.approve_draft_id %}
   <div class="fx-card">
-    <div class="mb-2">She approved outside the dashboard? Record it:</div>
+    <div class="mb-2">Already approved? Approve it here. This emails no one.</div>
     <div class="d-flex gap-2 flex-wrap">
-      <select class="form-select w-auto fx-reviewer">{% for r in plan.REVIEWERS %}<option>{{ r }}</option>{% endfor %}</select>
-      <input class="form-control fx-note" style="max-width: 280px" placeholder="How (phone, email…)">
-      <button class="btn arc-quiet-btn fx-record" data-id="{{ s.record_draft_id }}">Record approval</button>
+      <input class="form-control fx-note" style="max-width: 280px" placeholder="Note (optional): Victoria OK'd by phone">
+      <button class="btn fx-btn fx-btn-primary fx-approve" data-id="{{ s.approve_draft_id }}">Approve</button>
     </div>
     <div class="fx-msg"></div>
   </div>
@@ -321,10 +320,11 @@
         }).catch(function (e) { b.disabled = false; b.textContent = label; msg.className = 'fx-msg bad'; msg.textContent = e.message; });
       });
     });
-    s.querySelectorAll('.fx-record').forEach(function (b) {
+    s.querySelectorAll('.fx-approve').forEach(function (b) {
       b.addEventListener('click', function () {
         var card = b.closest('.fx-card'), msg = card.querySelector('.fx-msg');
-        post('/api/roadmap/blog/' + b.dataset.id + '/record-approval', {reviewer: card.querySelector('.fx-reviewer').value, note: card.querySelector('.fx-note').value})
+        b.disabled = true;
+        post('/api/roadmap/blog/' + b.dataset.id + '/approve', {note: card.querySelector('.fx-note').value})
           .then(function (j) { if (j.error) throw new Error(j.error); location.reload(); })
           .catch(function (e) { msg.className = 'fx-msg bad'; msg.textContent = e.message; });
       });

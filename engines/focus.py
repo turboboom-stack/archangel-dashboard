@@ -50,7 +50,10 @@ def campaign_steps(c, done, current, master, prompts, ads_ctx, launch_done_at, q
     ]
 
     # Blog draft to the owners
-    if current and current.sent_for_review_at:
+    if master and not (current and current.sent_for_review_at):
+        send = _step(f"{k}-send", "Send the blog draft to Victoria & Chris", "Done",
+                     "Approved directly, so it didn't need emailing.", kind="auto", done=True)
+    elif current and current.sent_for_review_at:
         send = _step(f"{k}-send", "Send the blog draft to Victoria & Chris", "Done automatically",
                      "The approved blog becomes the source of truth for everything else.",
                      kind="auto", done=True,
@@ -58,8 +61,9 @@ def campaign_steps(c, done, current, master, prompts, ads_ctx, launch_done_at, q
     elif current and current.status in ("draft", "in_review"):
         send = _step(f"{k}-send", "Send the blog draft to Victoria & Chris", "One click",
                      "Nothing for this campaign can be built until the owners approve the blog.",
-                     do=["Skim the draft (2 minutes)", "Click Send for review"],
-                     kind="auto", done=False, send_draft_id=current.id,
+                     do=["Skim the draft (2 minutes)", "Click Send for review",
+                         "Already have the OK? Click Approve instead and skip ahead"],
+                     kind="auto", done=False, send_draft_id=current.id, approve_draft_id=current.id,
                      links=[{"label": "Open the draft", "url": f"/roadmap/blog/{current.id}"}])
     else:
         send = _step(f"{k}-send", "Write the blog draft, then send it to Victoria & Chris", "One click",
@@ -77,9 +81,9 @@ def campaign_steps(c, done, current, master, prompts, ads_ctx, launch_done_at, q
         approve = _step(f"{k}-approved", "Get Victoria's approval", "Waiting on Victoria",
                         "This step finishes on its own when she approves on the review page.",
                         kind="wait", done=False,
-                        do=["Nothing to do unless she approved by phone or email",
-                            "If she did, record it below so this step completes"],
-                        record_draft_id=current.id if current and current.sent_for_review_at else None,
+                        do=["Nothing to do unless she approved by phone, email or in person",
+                            "If she did, click Approve so this step completes"],
+                        approve_draft_id=current.id if current and current.status != "generating" else None,
                         links=[{"label": "Open the draft", "url": f"/roadmap/blog/{current.id}"}] if current else [])
     steps.append(approve)
 

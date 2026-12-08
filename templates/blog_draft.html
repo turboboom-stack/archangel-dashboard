@@ -27,6 +27,7 @@
       <button class="btn btn-sm btn-outline-warning" id="bd-published"><i class="bi bi-check2-circle me-1"></i>Mark published by Aspen</button>
     {% endif %}
     {% if draft.status in ('draft', 'in_review', 'changes_requested') %}
+      <button class="btn btn-sm btn-success" id="bd-approve"><i class="bi bi-check2-circle me-1"></i>Approve</button>
       <button class="btn btn-sm btn-outline-warning" id="bd-edit-toggle"><i class="bi bi-pencil me-1"></i>Edit text</button>
     {% endif %}
     <button class="btn btn-sm btn-outline-warning" data-copy="bd-html"><i class="bi bi-code-slash me-1"></i>Copy HTML</button>
@@ -124,6 +125,14 @@ if (rev) rev.addEventListener('click', function () {
   rev.disabled = true;
   post('/api/roadmap/blog/{{ draft.id }}/revise').then(function () { location.href = '/roadmap#c-{{ draft.campaign_key }}'; })
     .catch(function (e) { rev.disabled = false; alert(e.message); });
+});
+var approveBtn = document.getElementById('bd-approve');
+if (approveBtn) approveBtn.addEventListener('click', function () {
+  var how = prompt("Approve this post? It becomes the master document and unlocks the campaign build. This emails no one.\n\nNote (optional, e.g. Victoria OK'd by phone Dec 7):", '');
+  if (how === null) return;
+  approveBtn.disabled = true;
+  post('/api/roadmap/blog/{{ draft.id }}/approve', {note: how})
+    .then(function () { location.reload(); }).catch(function (e) { approveBtn.disabled = false; alert(e.message); });
 });
 document.querySelectorAll('.bd-record').forEach(function (b) {
   b.addEventListener('click', function () {

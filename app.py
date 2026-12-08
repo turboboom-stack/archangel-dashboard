@@ -799,6 +799,26 @@ def record_blog_approval(draft_id):
     return jsonify({"ok": True, "status": draft.status})
 
 
+@app.route("/api/roadmap/blog/<int:draft_id>/approve", methods=["POST"])
+def approve_blog_manually(draft_id):
+    """Jordan approves a draft directly, whether or not it was ever emailed to the owners.
+    Saved as the approver's decision, marked manual. Sends no email."""
+    import roadmap_plan as plan
+    from models import BlogDraft, BlogReview
+    draft = db.session.get(BlogDraft, draft_id) or abort(404)
+    if draft.status not in ("draft", "in_review", "changes_requested"):
+        return jsonify({"error": f"a {draft.status} draft can't be approved"}), 409
+    if draft.body_html is None or not draft.body_html.strip():
+        return jsonify({"error": "this draft has no text yet"}), 409
+    how = ((request.get_json(silent=True) or {}).get("note") or "").strip()
+    note = "Approved manually in the dashboard by Jordan" + (f": {how}" if how else "")
+    db.session.add(BlogReview(draft_id=draft.id, reviewer=plan.APPROVER, decision="approved", note=note))
+    db.session.flush()
+    _refresh_review_status(draft)
+    db.session.commit()
+    return jsonify({"ok": True, "status": draft.status})
+
+
 @app.route("/api/roadmap/blog/<int:draft_id>/edit", methods=["POST"])
 def edit_blog_draft(draft_id):
     """Hand-edit a draft's title, meta description and body in place. Keeps the same draft and

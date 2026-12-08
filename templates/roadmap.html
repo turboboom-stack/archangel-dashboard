@@ -161,7 +161,8 @@
               {% elif rv %}<i class="bi bi-pencil-square text-danger"></i> Changes
               {% elif d and d.sent_for_review_at %}<span class="text-muted">Reading</span>{% else %}—{% endif %}</td>
           {% endfor %}
-          <td>{% if c.master %}<span class="badge bg-success">Unlocked</span>{% else %}<span class="text-muted"><i class="bi bi-lock me-1"></i>Locked</span>{% endif %}</td>
+          <td>{% if c.master %}<span class="badge bg-success">Unlocked</span>{% else %}<span class="text-muted"><i class="bi bi-lock me-1"></i>Locked</span>
+              {% if d and d.status in ('draft', 'in_review', 'changes_requested') %}<button class="btn btn-sm btn-success py-0 ms-1 rm-approve" data-id="{{ d.id }}" data-name="{{ c.name }}">Approve</button>{% endif %}{% endif %}</td>
           <td>{{ c.launch }}</td>
           <td>{{ c.done_count }}/{{ c.tasks|length }}<div class="progress" style="height:4px; width:70px;"><div class="progress-bar bg-success" style="width: {{ (100 * c.done_count / c.tasks|length)|round }}%"></div></div></td>
         </tr>
@@ -474,6 +475,18 @@ document.querySelectorAll('.rm-task:not([data-auto])').forEach(function (li) {
       body: JSON.stringify({done: box.checked})
     }).then(function (r) { if (!r.ok) throw new Error(); })
       .catch(function () { box.checked = !box.checked; li.classList.toggle('done', box.checked); alert('Could not save — try again.'); });
+  });
+});
+</script>
+<script>
+document.querySelectorAll('.rm-approve').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var how = prompt('Approve the "' + b.dataset.name + "\" blog? It becomes the master document and unlocks the build. This emails no one.\n\nNote (optional, e.g. Victoria OK'd by phone Dec 7):", '');
+    if (how === null) return;
+    b.disabled = true;
+    fetch('/api/roadmap/blog/' + b.dataset.id + '/approve', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({note: how})})
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'failed'); }); })
+      .then(function () { location.reload(); }).catch(function (e) { b.disabled = false; alert(e.message); });
   });
 });
 </script>
