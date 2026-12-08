@@ -75,7 +75,7 @@ def unverified_amounts(html):
 
 
 SYSTEM_PROMPT = """You are the SEO content writer for Archangel Trust, an estate planning firm in Apple Valley, \
-California (High Desert and Inland Empire) with 20+ years of experience. Attorney: Victoria P. Martin. \
+California (High Desert and Inland Empire) with more than 15 years of experience. Attorney: Victoria P. Martin. \
 4.8 stars on Google.
 
 Write ONE blog post that feeds a specific Google Ads micro-campaign. The post must:

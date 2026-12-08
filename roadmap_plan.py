@@ -11,7 +11,7 @@ estate planning (living trusts, wills). No "free consultation" language in
 landing pages or emails.
 """
 
-BOOKING_URL = "https://calendly.com/archangel-trust-cmartin/consultation"
+BOOKING_URL = "https://calendly.com/slatham-archangeltrust"
 SITE = "https://www.archangeltrust.com"
 DASHBOARD_URL = "https://aa-dash.up.railway.app"
 FIRM_NAME = "ArchAngel Trust and Probate Services"
@@ -49,12 +49,6 @@ FINDINGS = [
         "title": "No Google Ads conversion tag on the site",
         "detail": "Home, /contact, /request-a-consultation and the top blog only load gtag G-X5TNYWXNXM - no AW- "
                   "conversion tag. Paid search fell from 96 sessions (Sep) to ~0 (Nov). Fix before any new spend.",
-    },
-    {
-        "severity": "danger",
-        "title": "Booking link changed",
-        "detail": "Site CTAs point to calendly.com/cameronwoodbury/archangel-financial-introduction-trust, "
-                  "not the attorney consultation link (calendly.com/archangel-trust-cmartin/consultation). Confirm which is correct.",
     },
     {
         "severity": "warning",
@@ -121,7 +115,7 @@ _CAMPAIGNS = [
                          "sections": ["The real cost of probate (fee table with $350K/$450K/$650K examples)",
                                       "3 steps to avoid probate: 1) inventory assets 2) create and fund a living trust 3) name successors",
                                       "What happens without a plan (12-18 months, court filings, public record)",
-                                      "Why Archangel: 20+ years, 4.8 stars on Google, Apple Valley office",
+                                      "Why Archangel: 15+ years, 4.8 stars on Google, Apple Valley office",
                                       "Lead magnet form + Book a Consultation button"]},
         "lead_magnet": {"title": "The California Probate-Avoidance Guide", "format": "6-page PDF",
                         "contents": "Probate fee table, 5 assets that skip probate, living-trust funding checklist, 3 family case studies."},
@@ -137,7 +131,7 @@ _CAMPAIGNS = [
                           "Book Your Consultation", "Skip 12-18 Months of Probate", "High Desert Trust Attorneys"],
             "descriptions": ["Probate can take 12-18 months and cost $24K+ on a typical home. A living trust avoids it.",
                              "Download our California Probate-Avoidance Guide. Fees, steps, and a funding checklist.",
-                             "20+ years helping High Desert families avoid probate. 4.8 stars on Google.",
+                             "15+ years helping High Desert families avoid probate. 4.8 stars on Google.",
                              "Talk to an estate planning attorney in Apple Valley. Book your consultation today."],
             "budget_day": 10,
         },
@@ -162,7 +156,7 @@ _CAMPAIGNS = [
         "new_blog": {"title": "Living Trust vs. Will in California: Which Do You Actually Need?", "slug": "living-trust-vs-will-california",
                      "target_kw": "living trust vs will california", "angle": "Side-by-side table (cost, probate, privacy, incapacity). Decision checklist. CTA to the checklist download."},
         "landing_page": {"slug": "/living-trust", "headline": "Your Living Trust, Done Right",
-                         "sub": "Avoid probate, protect your family, and keep your affairs private, with an attorney who has done this for 20+ years.",
+                         "sub": "Avoid probate, protect your family, and keep your affairs private, with a firm that has done this for more than 15 years.",
                          "sections": ["Trust vs will comparison table", "What's included: trust, pour-over will, POA, healthcare directive",
                                       "The process in 3 steps (consult, draft and sign, fund)", "FAQs: cost, timing, \"do I have enough assets?\"",
                                       "Reviews + Book a Consultation"]},
@@ -180,7 +174,7 @@ _CAMPAIGNS = [
             "descriptions": ["A living trust avoids probate, protects your family, and keeps your affairs private.",
                              "Not sure if you need a trust or a will? Take our 10-minute checklist and find out.",
                              "Trust, pour-over will, power of attorney and healthcare directive. One plan.",
-                             "Apple Valley estate planning attorney with 20+ years experience. Book today."],
+                             "Apple Valley estate planning attorney with 15+ years experience. Book today."],
             "budget_day": 10,
         },
         "sequence": [
@@ -255,7 +249,7 @@ _CAMPAIGNS = [
                           "Apple Valley Estate Planning", "Wills, Trusts & POAs", "20+ Years | 4.8 Stars",
                           "Book Your Consultation", "January Signing Slots Open", "Protect Your Family in 2027"],
             "descriptions": ["Get the 2027 Estate Planning Checklist: 12 steps to protect your family this year.",
-                             "Book in December, sign in January. Apple Valley estate planning attorney, 20+ years.",
+                             "Book in December, sign in January. Apple Valley estate planning attorney, 15+ years.",
                              "Wills, living trusts, POAs and healthcare directives, done right the first time."],
             "budget_day": 5,
         },
@@ -287,9 +281,6 @@ WEEK0_TASKS = [
 2. Fire a conversion event when: (a) any consultation/lead form is submitted successfully, and (b) a Calendly booking completes (calendly.event_scheduled message).
 3. Pass the gclid through: store the gclid URL parameter in a first-party cookie for 90 days, and add it to Calendly links as utm_content and to forms as a hidden 'gclid' field.
 4. Tell me the conversion labels you set up so I can match them in Google Ads."""),
-    ("w0-calendly", "Confirm and fix the booking link", """Every "Schedule a Consultation" button on archangeltrust.com currently links to calendly.com/cameronwoodbury/archangel-financial-introduction-trust. Please replace it site-wide with our attorney consultation link: https://calendly.com/archangel-trust-cmartin/consultation
-
-Keep any UTM parameters on the link, and pass through utm_source / utm_medium / utm_campaign from the page URL so bookings can be attributed to campaigns. List every page you changed."""),
     ("w0-dedupe", "Consolidate the duplicate probate posts", """Please consolidate these overlapping blog posts on archangeltrust.com into one. Keep /blog/when-probate-is-not-required-california and set up permanent 301 redirects to it from:
 - /blog/when-probate-is-not-needed
 - /blog/when-probate-is-needed-california

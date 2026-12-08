@@ -50,7 +50,7 @@ HERO
 - Subhead: {lp['sub']}
 - Primary button: "Get {lm['title']}" (scrolls to the form)
 - Secondary button: "Schedule a Consultation" → {plan.BOOKING_URL}?{utm}
-- Trust line under the buttons: "20+ years · 4.8 stars on Google · Apple Valley office"
+- Trust line under the buttons: "15+ years · 4.8 stars on Google · Apple Valley office"
 
 PAGE SECTIONS (top to bottom)
 {sections}
