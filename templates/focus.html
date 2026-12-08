@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} — Focus — Archangel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/static/css/dashboard.css" rel="stylesheet">
+  <style>
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .fx-top { display: flex; align-items: center; gap: 16px; padding: 16px 24px; }
+    .fx-exit { color: var(--arc-muted); text-decoration: none; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); }
+    .fx-exit:hover { background: var(--arc-surface-2); color: var(--arc-text); }
+    .fx-name { font-family: var(--arc-font-display); font-size: 1.1rem; }
+    .fx-count { margin-left: auto; }
+    .fx-progress { display: flex; gap: 4px; padding: 0 24px; }
+    .fx-seg { flex: 1; height: 4px; border-radius: 2px; background: var(--arc-border); border: 0; padding: 0; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); }
+    .fx-seg.done { background: var(--arc-accent); }
+    .fx-seg.current { background: var(--arc-text); }
+    .fx-seg:disabled { cursor: default; }
+    .fx-main { flex: 1; display: flex; justify-content: center; padding: 48px 24px 32px; }
+    .fx-step { width: 100%; max-width: 680px; }
+    .fx-eyebrow { font-size: 0.8rem; font-weight: 500; color: var(--arc-muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .fx-h1 { font-family: var(--arc-font-display); font-weight: 400; font-size: 2rem; line-height: 1.25; margin-bottom: 12px; }
+    .fx-why { color: var(--arc-muted); font-size: 1rem; margin-bottom: 24px; }
+    .fx-card { background: var(--arc-surface); border: 1px solid var(--arc-border); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+    .fx-do { margin: 0; padding-left: 20px; font-size: 1rem; line-height: 1.6; }
+    .fx-do li + li { margin-top: 4px; }
+    .fx-summary dt { font-size: 0.8rem; font-weight: 500; color: var(--arc-muted); }
+    .fx-summary dd { margin: 0 0 12px; }
+    .fx-summary dd:last-child { margin-bottom: 0; }
+    .fx-copy { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .fx-copy + .fx-copy { margin-top: 12px; }
+    .fx-btn { border-radius: 10px; padding: 10px 18px; font-weight: 500; }
+    .fx-btn-primary { background: var(--arc-accent); color: #fff; border: 1px solid var(--arc-accent); }
+    .fx-btn-primary:hover, .fx-btn-primary:focus-visible { background: var(--arc-accent-2); border-color: var(--arc-accent-2); color: #fff; }
+    .fx-btn-primary:disabled { background: var(--arc-surface-2); border-color: var(--arc-border); color: var(--arc-muted); }
+    .fx-prompt { white-space: pre-wrap; font-size: 0.8rem; max-height: 280px; overflow: auto; background: var(--arc-surface-2); border-radius: 8px; padding: 12px; margin-top: 8px; }
+    .fx-check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; font-size: 1rem; cursor: pointer; }
+    .fx-check + .fx-check { border-top: 1px solid var(--arc-border); }
+    .fx-check input { margin-top: 4px; flex: none; }
+    .fx-locked { display: flex; gap: 8px; align-items: center; color: var(--arc-muted); background: var(--arc-surface-2); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+    .fx-actions { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+    .fx-actions .fx-right { margin-left: auto; display: flex; gap: 8px; }
+    .fx-msg { font-size: 0.875rem; margin-top: 8px; }
+    .fx-msg.bad { color: var(--arc-danger); }
+    .fx-msg.good { color: var(--arc-accent-2); }
+    .fx-chip { display: inline-block; font-size: 0.8rem; background: var(--arc-surface-2); border-radius: 6px; padding: 2px 8px; margin: 0 4px 4px 0; }
+    .fx-hl { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 0.9rem; }
+    .fx-hl .n { color: var(--arc-muted); font-variant-numeric: tabular-nums; }
+    .fx-hl .n.over { color: var(--arc-danger); font-weight: 500; }
+    .fx-done-mark { color: var(--arc-accent-2); }
+    .fx-sev-critical { background: var(--arc-danger); }
+    .fx-sev-warning { background: #B08A3E; }
+    .fx-end { text-align: center; padding-top: 48px; }
+    @media (max-width: 575.98px) { .fx-h1 { font-size: 1.5rem; } .fx-main { padding-top: 24px; } .fx-copy { flex-direction: column; align-items: stretch; } }
+  </style>
+</head>
+<body>
+
+<header class="fx-top">
+  <a class="fx-exit" href="{{ exit_url }}"><i class="bi bi-x-lg"></i>Exit</a>
+  <span class="fx-name">{{ title }}</span>
+  <span class="arc-meta">{{ subtitle }}</span>
+  <span class="arc-meta fx-count" id="fxCount"></span>
+</header>
+<div class="fx-progress" aria-hidden="true">
+  {% for s in steps %}<button class="fx-seg {% if s.done %}done{% endif %}" data-go="{{ loop.index0 }}" title="{{ s.title }}"></button>{% endfor %}
+</div>
+
+<main class="fx-main">
+{% for s in steps %}
+<section class="fx-step" data-i="{{ loop.index0 }}" data-key="{{ s.key or '' }}" data-item="{{ s.item_id or '' }}"
+         data-kind="{{ s.kind }}" data-done="{{ 1 if s.done else 0 }}" data-locked="{{ 1 if s.locked else 0 }}" hidden>
+  <div class="fx-eyebrow">
+    {% if s.severity in ('critical', 'warning') %}<span class="dot fx-sev-{{ s.severity }}"></span>{% endif %}
+    {{ s.eyebrow }}{% if s.done %} · <span class="fx-done-mark"><i class="bi bi-check2"></i> Done</span>{% endif %}
+  </div>
+  <h1 class="fx-h1">{{ s.title }}</h1>
+  {% if s.why %}<p class="fx-why">{{ s.why }}</p>{% endif %}
+  {% if s.locked %}<div class="fx-locked"><i class="bi bi-lock"></i>{{ s.locked }}</div>{% endif %}
+
+  {% if s.summary %}
+  <div class="fx-card"><dl class="fx-summary mb-0">{% for label, text in s.summary %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}</dl></div>
+  {% endif %}
+
+  {% if s.do %}
+  <div class="fx-card"><ol class="fx-do">{% for d in s.do %}<li>{{ d }}</li>{% endfor %}</ol></div>
+  {% endif %}
+
+  {% if s.detail %}<p class="arc-meta">{{ s.detail }}</p>{% endif %}
+
+  {% if not s.locked %}
+
+  {% if s.prompts %}
+  <div class="fx-card">
+    {% for p in s.prompts %}
+    <div>
+      <div class="fx-copy">
+        <span>{{ p.label }}</span>
+        <span class="d-flex gap-2">
+          <button class="btn arc-quiet-btn fx-toggle" data-target="pr-{{ loop.index0 }}-{{ s.key or s.title|length }}">Show</button>
+          <button class="btn fx-btn fx-btn-primary fx-copy-btn" data-target="pr-{{ loop.index0 }}-{{ s.key or s.title|length }}"><i class="bi bi-clipboard me-1"></i>Copy</button>
+        </span>
+      </div>
+      <div class="fx-prompt" id="pr-{{ loop.index0 }}-{{ s.key or s.title|length }}" hidden>{{ p.text }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if s.send_draft_id %}
+  <div class="fx-card"><button class="btn fx-btn fx-btn-primary fx-post" data-url="/api/roadmap/blog/{{ s.send_draft_id }}/send" data-busy="Sending…">Send for review</button><div class="fx-msg"></div></div>
+  {% endif %}
+  {% if s.generate_key %}
+  <div class="fx-card"><button class="btn fx-btn fx-btn-primary fx-post" data-url="/api/roadmap/blog/{{ s.generate_key }}/generate" data-busy="Writing… about a minute" data-poll="1">Write the draft</button><div class="fx-msg"></div></div>
+  {% endif %}
+  {% if s.record_draft_id %}
+  <div class="fx-card">
+    <div class="mb-2">She approved outside the dashboard? Record it:</div>
+    <div class="d-flex gap-2 flex-wrap">
+      <select class="form-select w-auto fx-reviewer">{% for r in plan.REVIEWERS %}<option>{{ r }}</option>{% endfor %}</select>
+      <input class="form-control fx-note" style="max-width: 280px" placeholder="How (phone, email…)">
+      <button class="btn arc-quiet-btn fx-record" data-id="{{ s.record_draft_id }}">Record approval</button>
+    </div>
+    <div class="fx-msg"></div>
+  </div>
+  {% endif %}
+
+  {% if s.kind == 'ads' %}{% set a = s.ads %}
+  <div class="fx-card">
+    <div class="arc-label">Ad group</div>
+    <div class="mb-3">{{ a.spec.ad_group }} · lands on <a href="{{ a.spec.final_url }}" target="_blank" rel="noopener">{{ a.spec.final_url }}</a></div>
+    <div class="arc-label">Keywords</div>
+    <div class="mb-3">{% for t, m in a.spec.keywords %}<span class="fx-chip">{{ t }} · {{ m|lower }}</span>{% endfor %}</div>
+    <div class="arc-label">Negative keywords</div>
+    <div class="mb-3">{% for t in a.spec.negatives %}<span class="fx-chip">{{ t }}</span>{% endfor %}</div>
+    <div class="arc-label">Headlines ({{ a.spec.headlines|length }} of 15)</div>
+    <div class="mb-3">{% for h in a.spec.headlines %}<div class="fx-hl"><span>{{ h }}</span><span class="n {% if h|length > 30 %}over{% endif %}">{{ h|length }}/30</span></div>{% endfor %}</div>
+    <div class="arc-label">Descriptions</div>
+    <div>{% for d in a.spec.descriptions %}<div class="fx-hl"><span>{{ d }}</span><span class="n {% if d|length > 90 %}over{% endif %}">{{ d|length }}/90</span></div>{% endfor %}</div>
+    {% if a.problems %}<div class="fx-msg bad mt-3">{% for p in a.problems %}<div>{{ p }}</div>{% endfor %}</div>{% endif %}
+  </div>
+
+  {% if a.record %}
+  <div class="fx-card"><i class="bi bi-check2 fx-done-mark me-1"></i>Created in Google Ads (paused) on {{ a.record.created_at.strftime('%b') }} {{ a.record.created_at.day }}. Mark this step done.</div>
+  {% elif a.api_ready %}
+  <div class="fx-card">
+    <div class="mb-2">Add it to which campaign?</div>
+    <select class="form-select mb-3 fx-parent">{% for r in a.campaigns %}<option value="{{ r.campaign_id }}">{{ r.campaign_name }}{% if r.location %} ({{ r.location }}){% endif %}</option>{% endfor %}</select>
+    <div class="d-flex gap-2 flex-wrap">
+      <button class="btn arc-quiet-btn fx-ads" data-action="dry-run" data-key="{{ campaign.key }}">Check with Google first</button>
+      <button class="btn fx-btn fx-btn-primary fx-ads" data-action="create" data-key="{{ campaign.key }}" disabled>Create it, paused</button>
+    </div>
+    <div class="fx-msg"></div>
+    <div class="arc-meta mt-2">Nothing spends money until you turn it on in the Go live step.</div>
+  </div>
+  {% else %}
+  <div class="fx-card">
+    <div class="mb-2"><strong>Google Ads isn't connected to the dashboard yet</strong>, so use Google Ads Editor. It's in your urgent queue to reconnect; after that this becomes one click.</div>
+    <label class="arc-label d-block" for="fxCamp">Exact name of your Apple Valley search campaign</label>
+    <input id="fxCamp" class="form-control mb-3 fx-campname" placeholder="e.g. AV | Search">
+    <a class="btn fx-btn fx-btn-primary fx-csv" data-href="/api/focus/ads/{{ campaign.key }}/editor.csv"><i class="bi bi-download me-1"></i>Download Editor file</a>
+    <ol class="fx-do mt-3 small">
+      <li>Open Google Ads Editor and click Get recent changes</li>
+      <li>Account → Import → From file, pick the downloaded file</li>
+      <li>Check the preview: one paused ad group, its keywords and the ad</li>
+      <li>Click Keep, then Post</li>
+    </ol>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if s.ads_enable %}{% set a = s.ads_enable %}
+  <div class="fx-card">
+    {% if a.record and a.record.enabled_at %}<i class="bi bi-check2 fx-done-mark me-1"></i>Ad group is on since {{ a.record.enabled_at.strftime('%b') }} {{ a.record.enabled_at.day }}.
+    {% elif a.record and a.api_ready %}<button class="btn fx-btn fx-btn-primary fx-ads" data-action="enable" data-key="{{ campaign.key }}">Turn on the ad group</button><div class="fx-msg"></div>
+    {% else %}In Google Ads, open ad group "{{ a.spec.ad_group }}" and set it to Enabled.{% endif %}
+  </div>
+  {% endif %}
+
+  {% if s.checklist %}
+  <div class="fx-card">
+    {% for item in s.checklist %}
+    <label class="fx-check"><input type="checkbox" class="form-check-input fx-box" {% if s.done %}checked{% endif %}><span>{{ item }}</span></label>
+    {% endfor %}
+    {% if s.qa_lead is defined %}
+    <div class="mt-2 d-flex align-items-center gap-2"><button class="btn arc-quiet-btn fx-qa" data-key="{{ campaign.key }}">Check now</button><span class="fx-msg mt-0"></span></div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if s.kind == 'leads' %}
+  <div class="fx-card">
+    {% for l in uncalled %}
+    <div class="fx-hl align-items-center"><span><strong>{{ l.name or l.email }}</strong> · <a href="tel:{{ l.phone }}">{{ l.phone }}</a> <span class="arc-meta">· {{ l.campaign_key }}</span></span>
+      <button class="btn arc-quiet-btn fx-called" data-id="{{ l.id }}">Mark called</button></div>
+    {% else %}<div class="arc-muted">Everyone has been called.</div>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if s.links %}
+  <div class="d-flex gap-3 flex-wrap">{% for l in s.links %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.label }} <i class="bi bi-box-arrow-up-right small"></i></a>{% endfor %}</div>
+  {% endif %}
+
+  {% endif %}
+
+  <div class="fx-actions">
+    <button class="btn arc-quiet-btn fx-back" {% if loop.first %}disabled{% endif %}>Back</button>
+    <div class="fx-right">
+      {% if mode == 'alerts' %}
+        {% if s.item_id %}<button class="btn arc-quiet-btn fx-dismiss">Not relevant</button>{% endif %}
+        <button class="btn arc-quiet-btn fx-skip">Skip for now</button>
+        <button class="btn fx-btn fx-btn-primary fx-finish">Done, next</button>
+      {% else %}
+        <button class="btn fx-btn fx-btn-primary fx-finish" {% if s.done %}hidden{% endif %}>{% if s.kind == 'read' %}Got it{% else %}Mark done{% endif %}</button>
+        <button class="btn fx-btn fx-btn-primary fx-next" {% if not s.done %}hidden{% endif %}>Next step <i class="bi bi-arrow-right"></i></button>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endfor %}
+
+<section class="fx-step fx-end" data-i="{{ steps|length }}" hidden>
+  <div class="fx-eyebrow justify-content-center">{{ title }}</div>
+  <h1 class="fx-h1">{% if mode == 'alerts' %}Nothing else needs you right now{% else %}This campaign is fully set up{% endif %}</h1>
+  <p class="fx-why">{% if mode == 'alerts' %}Skipped items will be here next time.{% else %}Come back for the Day-7 check.{% endif %}</p>
+  <a class="btn fx-btn fx-btn-primary" href="{{ exit_url }}">Back to the dashboard</a>
+</section>
+</main>
+
+<script>
+(function () {
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.fx-step'));
+  var segs = document.querySelectorAll('.fx-seg');
+  var total = {{ steps|length }};
+  var mode = '{{ mode }}';
+  var cur = {{ start }};
+
+  function store(key) { return 'fx:' + location.pathname + ':' + key; }
+
+  function show(i) {
+    cur = Math.max(0, Math.min(i, steps.length - 1));
+    steps.forEach(function (s, n) { s.hidden = n !== cur; });
+    segs.forEach(function (g, n) {
+      g.classList.toggle('current', n === cur);
+      var reachable = steps[n].dataset.done === '1' || n === cur || mode === 'alerts';
+      g.disabled = !reachable;
+    });
+    document.getElementById('fxCount').textContent = cur < total ? 'Step ' + (cur + 1) + ' of ' + total : 'Done';
+    gate(steps[cur]);
+    window.scrollTo(0, 0);
+  }
+
+  // "Mark done" unlocks once the step's work is visibly done: every box ticked,
+  // a prompt copied, or the ad file downloaded / ad group created.
+  function gate(s) {
+    var btn = s.querySelector('.fx-finish');
+    if (!btn || mode === 'alerts') return;
+    if (s.dataset.locked === '1' || s.dataset.kind === 'auto' || s.dataset.kind === 'wait') { btn.hidden = true; return; }
+    var boxes = s.querySelectorAll('.fx-box');
+    var ok = true;
+    if (boxes.length) ok = Array.prototype.every.call(boxes, function (b) { return b.checked; });
+    if (s.querySelector('.fx-copy-btn') && !s.dataset.copied) ok = false;
+    if (s.dataset.kind === 'ads' && !s.dataset.adsReady && !s.querySelector('.bi-check2.fx-done-mark')) ok = false;
+    btn.disabled = !ok;
+  }
+
+  function post(url, body) {
+    return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})})
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok && !('ok' in j)) throw new Error(j.error || 'Something went wrong'); return j; }); });
+  }
+
+  // The server decides what unlocks next, so reload: it opens on the first unfinished step.
+  function markDone() { location.reload(); }
+
+  steps.forEach(function (s) {
+    // persisted checklist ticks
+    s.querySelectorAll('.fx-box').forEach(function (b, n) {
+      var k = store((s.dataset.key || s.dataset.i) + ':' + n);
+      if (localStorage.getItem(k) === '1') b.checked = true;
+      b.addEventListener('change', function () { localStorage.setItem(k, b.checked ? '1' : '0'); gate(s); });
+    });
+    s.querySelectorAll('.fx-toggle').forEach(function (b) {
+      b.addEventListener('click', function () { var el = document.getElementById(b.dataset.target); el.hidden = !el.hidden; b.textContent = el.hidden ? 'Show' : 'Hide'; });
+    });
+    s.querySelectorAll('.fx-copy-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent).then(function () {
+          b.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied'; s.dataset.copied = '1'; gate(s);
+        });
+      });
+    });
+    var back = s.querySelector('.fx-back'); if (back) back.addEventListener('click', function () { show(cur - 1); });
+    var next = s.querySelector('.fx-next'); if (next) next.addEventListener('click', function () { show(cur + 1); });
+    var skip = s.querySelector('.fx-skip'); if (skip) skip.addEventListener('click', function () { show(cur + 1); });
+    var dis = s.querySelector('.fx-dismiss'); if (dis) dis.addEventListener('click', function () {
+      post('/api/action-items/dismiss/' + s.dataset.item).then(function () { show(cur + 1); });
+    });
+    var fin = s.querySelector('.fx-finish');
+    if (fin) fin.addEventListener('click', function () {
+      fin.disabled = true;
+      var p;
+      if (s.dataset.key) p = post('/api/roadmap/task/' + s.dataset.key, {done: true});
+      else if (s.dataset.item && mode === 'alerts' && s.dataset.kind !== 'leads') p = post('/api/action-items/dismiss/' + s.dataset.item);
+      else p = Promise.resolve();
+      p.then(function () { mode === 'alerts' ? show(cur + 1) : markDone(s); })
+       .catch(function (e) { fin.disabled = false; alert(e.message); });
+    });
+
+    s.querySelectorAll('.fx-post').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var msg = b.parentNode.querySelector('.fx-msg'); b.disabled = true; var label = b.textContent; b.textContent = b.dataset.busy;
+        post(b.dataset.url).then(function (j) {
+          if (j.error) throw new Error(j.error);
+          if (b.dataset.poll) setInterval(function () { location.reload(); }, 15000); else location.reload();
+        }).catch(function (e) { b.disabled = false; b.textContent = label; msg.className = 'fx-msg bad'; msg.textContent = e.message; });
+      });
+    });
+    s.querySelectorAll('.fx-record').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var card = b.closest('.fx-card'), msg = card.querySelector('.fx-msg');
+        post('/api/roadmap/blog/' + b.dataset.id + '/record-approval', {reviewer: card.querySelector('.fx-reviewer').value, note: card.querySelector('.fx-note').value})
+          .then(function (j) { if (j.error) throw new Error(j.error); location.reload(); })
+          .catch(function (e) { msg.className = 'fx-msg bad'; msg.textContent = e.message; });
+      });
+    });
+    s.querySelectorAll('.fx-csv').forEach(function (a) {
+      var input = s.querySelector('.fx-campname'), k = store('campname');
+      if (localStorage.getItem(k)) input.value = localStorage.getItem(k);
+      a.addEventListener('click', function (e) {
+        if (!input.value.trim()) { e.preventDefault(); input.focus(); input.classList.add('is-invalid'); return; }
+        localStorage.setItem(k, input.value.trim());
+        a.href = a.dataset.href + '?campaign=' + encodeURIComponent(input.value.trim());
+        s.dataset.adsReady = '1'; setTimeout(function () { gate(s); }, 300);
+      });
+    });
+    s.querySelectorAll('.fx-ads').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var card = b.closest('.fx-card'), msg = card.querySelector('.fx-msg'), parent = card.querySelector('.fx-parent');
+        b.disabled = true; msg.className = 'fx-msg'; msg.textContent = 'Talking to Google Ads…';
+        post('/api/focus/ads/' + b.dataset.key + '/' + b.dataset.action, {campaign_id: parent ? parent.value : ''}).then(function (j) {
+          if (!j.ok) throw new Error(j.error || 'Google Ads said no');
+          if (b.dataset.action === 'dry-run') { msg.className = 'fx-msg good'; msg.textContent = 'Google checked it: everything is valid. Create it when ready.'; card.querySelector('[data-action="create"]').disabled = false; b.disabled = false; }
+          else { location.reload(); }
+        }).catch(function (e) { b.disabled = false; msg.className = 'fx-msg bad'; msg.textContent = e.message; });
+      });
+    });
+    s.querySelectorAll('.fx-qa').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var msg = b.parentNode.querySelector('.fx-msg');
+        fetch('/api/focus/qa/' + b.dataset.key).then(function (r) { return r.json(); }).then(function (j) {
+          msg.className = 'fx-msg ' + (j.found ? 'good' : 'bad');
+          msg.textContent = j.found ? 'Got it: ' + j.email + (j.aspen_sent ? ', and it reached Aspen.' : ', but it did not reach Aspen.') : 'No test lead in the last 2 hours yet.';
+        });
+      });
+    });
+    s.querySelectorAll('.fx-called').forEach(function (b) {
+      b.addEventListener('click', function () { b.disabled = true; post('/api/leads/' + b.dataset.id + '/called').then(function () { b.textContent = 'Called'; }); });
+    });
+  });
+  segs.forEach(function (g) { g.addEventListener('click', function () { show(+g.dataset.go); }); });
+  show(cur);
+})();
+</script>
+</body>
+</html>

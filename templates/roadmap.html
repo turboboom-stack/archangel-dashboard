@@ -62,7 +62,7 @@
 <div class="card bg-black border-danger mb-4">
   <div class="card-header border-danger d-flex justify-content-between align-items-center">
     <h5 class="mb-0 text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Week 0 (Nov 23-27): send drafts for approval + fix the site via the Aspen agent</h5>
-    <span class="badge bg-danger">{{ week0_done }}/{{ plan.WEEK0_TASKS|length }}</span>
+    <span><a href="/focus/alerts" class="btn btn-sm btn-outline-light me-2">Do these step by step</a><span class="badge bg-danger">{{ week0_done }}/{{ plan.WEEK0_TASKS|length }}</span></span>
   </div>
   <div class="card-body">
     <div class="row g-3 mb-3">
@@ -148,7 +148,7 @@
         {% set d = c.current %}
         <tr>
           <td>{{ c.week }}</td>
-          <td><a href="#c-{{ c.key }}" class="fw-bold text-decoration-none">{{ c.name }}</a><div class="text-muted">${{ c.ads.budget_day }}/day · {{ c.landing_page.slug }}</div></td>
+          <td><a href="/focus/campaign/{{ c.key }}" class="fw-bold text-decoration-none">{{ c.name }}</a><div class="text-muted">${{ c.ads.budget_day }}/day · {{ c.landing_page.slug }}</div></td>
           <td>{% if not d %}<span class="text-muted">Not written</span>
               {% elif d.status == 'generating' %}<span class="spinner-border spinner-border-sm me-1"></span>Writing…
               {% else %}<a href="/roadmap/blog/{{ d.id }}">Ready</a>{% if d.error %} <i class="bi bi-exclamation-triangle text-danger" title="{{ d.error }}"></i>{% endif %}{% endif %}</td>
@@ -180,7 +180,8 @@
       <h5 class="mb-0">{{ c.name }}
         {% if c.master %}<span class="badge bg-success rm-pill align-middle">Blog approved: unlocked</span>
         {% elif c.overdue %}<span class="badge bg-danger rm-pill align-middle">Approval overdue</span>
-        {% else %}<span class="badge bg-secondary rm-pill align-middle"><i class="bi bi-lock me-1"></i>Waiting on blog approval</span>{% endif %}</h5></div>
+        {% else %}<span class="badge bg-secondary rm-pill align-middle"><i class="bi bi-lock me-1"></i>Waiting on blog approval</span>{% endif %}</h5>
+      <a href="/focus/campaign/{{ c.key }}" class="btn btn-sm btn-light mt-2">Step by step</a></div>
     <ul class="nav nav-pills small" role="tablist">
       {% for tab, label in [('strategy','Strategy'),('blog','Blog'),('ads','Ad'),('lp','Landing page'),('guide','Guide & materials'),('email','Aspen sequence'),('tasks','Checklist'),('report','Report')] %}
       <li class="nav-item"><button class="nav-link py-1 px-2 {% if loop.first %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#{{ c.key }}-{{ tab }}" type="button">{{ label }}{% if tab == 'tasks' %} <span class="badge bg-secondary">{{ c.done_count }}/{{ c.tasks|length }}</span>{% endif %}</button></li>

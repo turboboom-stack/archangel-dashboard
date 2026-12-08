@@ -330,7 +330,15 @@ ALL_RULES = [
 ]
 
 
+# Dismissing an alert hides it for this long, so it doesn't come back the next morning.
+DISMISS_COOLDOWN = timedelta(days=7)
+NEVER_SNOOZE = {"phone_leads_uncalled"}  # cleared by marking leads called instead
+
+
 def run_all():
+    snoozed = {r for (r,) in db.session.query(ActionItem.rule_id)
+               .filter(ActionItem.is_dismissed == True,
+                       ActionItem.dismissed_at >= datetime.utcnow() - DISMISS_COOLDOWN).distinct()}
     raw_items = []
     for rule_fn in ALL_RULES:
         try:
@@ -346,6 +354,7 @@ def run_all():
 
     db.session.execute(db.delete(ActionItem).where(ActionItem.is_dismissed == False))
 
+    raw_items = [i for i in raw_items if i["rule_id"] in NEVER_SNOOZE or i["rule_id"] not in snoozed]
     for item_data in raw_items:
         db.session.add(ActionItem(**item_data))
 

@@ -45,6 +45,10 @@ with app.app_context():
             if _col not in _existing_cp:
                 _conn.execute(text(f"ALTER TABLE campaign_packages ADD COLUMN {_col} {_typedef}"))
 
+        _existing_ai = {row[1] for row in _conn.execute(text("PRAGMA table_info(action_items)"))}
+        if _existing_ai and "dismissed_at" not in _existing_ai:
+            _conn.execute(text("ALTER TABLE action_items ADD COLUMN dismissed_at DATETIME"))
+
         _existing_lm = {row[1] for row in _conn.execute(text("PRAGMA table_info(lead_magnet_signups)"))}
         if _existing_lm and "called_at" not in _existing_lm:
             _conn.execute(text("ALTER TABLE lead_magnet_signups ADD COLUMN called_at DATETIME"))
@@ -548,6 +552,126 @@ def roadmap():
                            total_tasks=total_tasks, today=today)
 
 
+# ── Focus mode ────────────────────────────────────────────────────────────────
+
+def _campaign_or_404(key):
+    import roadmap_plan as plan
+    return next((c for c in plan.CAMPAIGNS if c["key"] == key), None) or abort(404)
+
+
+def _ads_context(c):
+    from models import RoadmapAds, GoogleAdsCampaignDaily
+    from engines import ads_publisher
+    s = ads_publisher.spec(c)
+    src = CacheMetadata.get("google_ads_api")
+    campaigns = (db.session.query(GoogleAdsCampaignDaily.campaign_id, GoogleAdsCampaignDaily.campaign_name,
+                                  GoogleAdsCampaignDaily.location)
+                 .filter(GoogleAdsCampaignDaily.channel_type.ilike("%search%"))
+                 .distinct().all())
+    campaigns = sorted(campaigns, key=lambda r: (r.location != "AV", r.campaign_name or ""))
+    return {"spec": s, "problems": ads_publisher.problems(s),
+            "api_ready": bool(config.ADS_API_ENABLED and src.status == "ok"),
+            "api_error": (src.error_msg or "")[:160] if src.status == "error" else "",
+            "campaigns": campaigns, "record": RoadmapAds.query.filter_by(campaign_key=c["key"]).first()}
+
+
+@app.route("/focus/campaign/<key>")
+def focus_campaign(key):
+    from models import RoadmapTask, BlogDraft, LeadMagnetSignup
+    from engines import aspen_prompts, focus
+    c = _campaign_or_404(key)
+    done = {t.task_key for t in RoadmapTask.query.filter_by(done=True).all()}
+    drafts = BlogDraft.query.filter_by(campaign_key=key).order_by(BlogDraft.created_at.desc()).all()
+    current = next((d for d in drafts if d.status != "failed"), None)
+    master = next((d for d in drafts if d.status in ("approved", "published")), None)
+    prompts = {"lp": aspen_prompts.landing_page(c, master), "email": aspen_prompts.email_sequence(c, master),
+               "pdf": aspen_prompts.lead_magnet_pdf(c, master), "materials": aspen_prompts.supporting_materials(c, master),
+               "publish": aspen_prompts.publish_blog(c, master) if master else None}
+    launch = RoadmapTask.query.filter_by(task_key=f"{key}-launch", done=True).first()
+    qa_lead = (LeadMagnetSignup.query.filter_by(campaign_key=key)
+               .order_by(LeadMagnetSignup.created_at.desc()).first())
+    steps = focus.campaign_steps(c, done, current, master, prompts, _ads_context(c),
+                                 launch.done_at if launch else None, qa_lead)
+    start = next((i for i, s in enumerate(steps) if not s["done"]), len(steps) - 1)
+    import roadmap_plan as plan
+    return render_template("focus.html", mode="campaign", title=c["name"], subtitle=c["dates"],
+                           steps=steps, start=start, campaign=c, plan=plan, exit_url=f"/roadmap#c-{key}")
+
+
+@app.route("/focus/alerts")
+def focus_alerts():
+    import roadmap_plan as plan
+    from models import RoadmapTask
+    from engines import focus, action_items as ai
+    done = {t.task_key for t in RoadmapTask.query.filter_by(done=True).all()}
+    sources = {k: CacheMetadata.get(k) for k in
+               ("google_ads_api", "clio", "ga4", "gsc", "gmb", "webflow")}
+    items = [i for i in ai.get_all() if i.severity in ("critical", "warning")]
+    rank = {"critical": 0, "warning": 1}
+    alerts = sorted([focus.alert_step(i) for i in items], key=lambda s: rank.get(s["severity"], 2))
+    steps = focus.source_error_steps(sources) + focus.week0_steps(done) + alerts
+    want = request.args.get("item", type=int)
+    start = next((n for n, s in enumerate(steps) if want and s.get("item_id") == want), 0)
+    from models import LeadMagnetSignup
+    uncalled = (LeadMagnetSignup.query.filter(LeadMagnetSignup.phone != "", LeadMagnetSignup.called_at.is_(None),
+                                              LeadMagnetSignup.created_at >= datetime.utcnow() - timedelta(days=14))
+                .order_by(LeadMagnetSignup.created_at.desc()).all())
+    return render_template("focus.html", mode="alerts", title="Fix what's urgent",
+                           subtitle=f"{len(steps)} item{'s' if len(steps) != 1 else ''}",
+                           steps=steps, start=start, uncalled=uncalled, plan=plan, exit_url="/")
+
+
+@app.route("/api/focus/ads/<key>/editor.csv")
+def focus_ads_editor_csv(key):
+    from engines import ads_publisher
+    c = _campaign_or_404(key)
+    name = (request.args.get("campaign") or "").strip() or "AV | Search"
+    body = ads_publisher.editor_csv(c, name)
+    return app.response_class(body, mimetype="text/csv", headers={
+        "Content-Disposition": f'attachment; filename="{key}-google-ads-editor.csv"'})
+
+
+@app.route("/api/focus/ads/<key>/<action>", methods=["POST"])
+def focus_ads_action(key, action):
+    from models import RoadmapAds
+    from engines import ads_publisher
+    c = _campaign_or_404(key)
+    data = request.get_json(silent=True) or {}
+    record = RoadmapAds.query.filter_by(campaign_key=key).first()
+    if action == "dry-run":
+        return jsonify(ads_publisher.dry_run(c, data.get("campaign_id", "")))
+    if action == "create":
+        if record and record.ad_group_resource:
+            return jsonify({"ok": False, "error": "This ad group was already created."}), 409
+        result = ads_publisher.create(c, data.get("campaign_id", ""))
+        if result["ok"]:
+            db.session.add(RoadmapAds(campaign_key=key, parent_campaign_id=data.get("campaign_id"),
+                                      ad_group_resource=result["ad_group"]))
+            db.session.commit()
+        return jsonify(result)
+    if action == "enable":
+        if not (record and record.ad_group_resource):
+            return jsonify({"ok": False, "error": "Create the ad group first."}), 409
+        result = ads_publisher.enable(record.ad_group_resource)
+        if result["ok"]:
+            record.enabled_at = datetime.utcnow()
+            db.session.commit()
+        return jsonify(result)
+    abort(404)
+
+
+@app.route("/api/focus/qa/<key>")
+def focus_qa_check(key):
+    from models import LeadMagnetSignup
+    _campaign_or_404(key)
+    lead = (LeadMagnetSignup.query.filter(LeadMagnetSignup.campaign_key == key,
+                                          LeadMagnetSignup.created_at >= datetime.utcnow() - timedelta(hours=2))
+            .order_by(LeadMagnetSignup.created_at.desc()).first())
+    if not lead:
+        return jsonify({"found": False})
+    return jsonify({"found": True, "email": lead.email, "aspen_sent": bool(lead.aspen_sent)})
+
+
 @app.route("/api/roadmap/task/<task_key>", methods=["POST"])
 def toggle_roadmap_task(task_key):
     import roadmap_plan as plan
@@ -1006,6 +1130,7 @@ def dismiss_action_item(item_id):
     if not item:
         return jsonify({"error": "Not found"}), 404
     item.is_dismissed = True
+    item.dismissed_at = datetime.utcnow()
     db.session.commit()
     return jsonify({"ok": True})
 

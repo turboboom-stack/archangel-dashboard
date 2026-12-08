@@ -320,6 +320,18 @@ class ActionItem(db.Model):
     cta_text = db.Column(db.String(128))
     cta_url = db.Column(db.String(512))
     is_dismissed = db.Column(db.Boolean, default=False)
+    dismissed_at = db.Column(db.DateTime, nullable=True)
+
+
+class RoadmapAds(db.Model):
+    """The Google Ads ad group created from a roadmap campaign (focus mode)."""
+    __tablename__ = "roadmap_ads"
+    id = db.Column(db.Integer, primary_key=True)
+    campaign_key = db.Column(db.String(32), unique=True, nullable=False)
+    parent_campaign_id = db.Column(db.String(32))
+    ad_group_resource = db.Column(db.String(256))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    enabled_at = db.Column(db.DateTime, nullable=True)
 
 
 class RoadmapTask(db.Model):

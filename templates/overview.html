@@ -53,11 +53,12 @@
       {% endif %}
     </div>
     <div class="col-md-4 signal">
-      <h3 class="signal-title"><span class="dot dot-bad"></span>Concerns</h3>
+      <h3 class="signal-title d-flex justify-content-between align-items-center"><span><span class="dot dot-bad"></span>Concerns</span>
+        <a href="/focus/alerts" class="signal-link">Action mode</a></h3>
       {% if concerns %}
         {% for c in concerns %}
           <p class="signal-item">{{ c.message }}
-            {% if c.cta_text %}<a href="{{ c.cta_url }}" class="signal-link">{{ c.cta_text }}</a>{% endif %}
+            <a href="/focus/alerts?item={{ c.id }}" class="signal-link">Fix it</a>
           </p>
         {% endfor %}
       {% else %}

@@ -326,6 +326,7 @@ Before redirecting, move any unique, useful sections from those posts into the k
 
 CAMPAIGN_TASK_TEMPLATE = [
     # (id, text, unlocked only after both owners approve the blog)
+    ("strategy", "Read the campaign plan: problem, promise, what we'll build", False),
     ("send", "Send the blog draft to Victoria & Chris (one email for all four, from the Timeline)", False),
     ("approved", "Victoria approved the blog (updates automatically)", False),
     ("reconcile", "Bring the landing page, ad copy, guide and emails in line with the approved blog (figures, process, consequences)", True),
