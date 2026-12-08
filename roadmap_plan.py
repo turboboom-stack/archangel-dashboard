@@ -57,16 +57,16 @@ DATA_AS_OF = "2026-11-20"
 
 FINDINGS = [
     {
-        "severity": "danger",
-        "title": "GA4 stopped recording traffic on Oct 14",
-        "detail": "GA4 sessions fell from ~40/day to ~3/day on Oct 14, but Search Console shows Google clicks "
-                  "steady at 40-55/week through November. Traffic didn't collapse; tracking did. Likely the "
-                  "site move to the Aspen builder dropped or changed the GA4 tag.",
+        "severity": "warning",
+        "title": "GA4 missed Oct 12 - Nov 15; recording again since Nov 16",
+        "detail": "The tag (G-X5TNYWXNXM, property 390363293) is now on every page and sessions are back to "
+                  "~30/day. Oct-Nov GA4 numbers undercount, so compare against Search Console for that window. "
+                  "Still missing: a calendly_booked event (the site sends form_submit and phone_click only).",
     },
     {
         "severity": "danger",
         "title": "No Google Ads conversion tag on the site",
-        "detail": "Home, /contact, /request-a-consultation and the top blog only load gtag G-X5TNYWXNXM - no AW- "
+        "detail": "Every page loads only the GA4 tag G-X5TNYWXNXM - no AW- "
                   "conversion tag. Paid search fell from 96 sessions (Sep) to ~0 (Nov). Fix before any new spend.",
     },
     {
@@ -301,12 +301,11 @@ CAMPAIGNS = sorted(_CAMPAIGNS, key=lambda c: c["week"])
 # for the Aspen agent.
 WEEK0_TASKS = [
     ("w0-send", "Email all 4 blog drafts to Victoria & Chris (Timeline → Email drafts to Victoria & Chris)", None),
-    ("w0-ga4", "Restore GA4 tracking on every page", """Please check the Google Analytics 4 tag on archangeltrust.com. GA4 sessions dropped from ~40/day to ~3/day starting Oct 14, 2026, while Google Search Console still shows normal traffic, so the tag is missing or wrong on most pages.
+    ("w0-ga4", "Add the calendly_booked GA4 event (GA4 tag itself is fine)", """Please add one GA4 event to archangeltrust.com. The GA4 tag G-X5TNYWXNXM is correct and already loads on every page, so leave it and the existing page_view, form_submit and phone_click events as they are.
 
-1. Tell me which GA4 measurement ID(s) are installed today and on which pages. Right now I can see gtag.js with G-X5TNYWXNXM on the home page, /contact, /request-a-consultation and /blog posts.
-2. Make sure the GA4 tag for our property (ID 390363293) loads once, site-wide, on every page including blog posts and landing pages, in the <head>.
-3. Keep the existing custom events firing: form_start, form_submit, phone_click, calendly_booked.
-4. Confirm by telling me the measurement ID now on the site and that it shows in GA4 Realtime."""),
+1. When an embedded Calendly booking completes (the calendly.event_scheduled window message), send a GA4 event named calendly_booked through the same gtag helper the site already uses for form_submit, with a page_path parameter for the page it happened on.
+2. Fire it once per booking, not on every Calendly message.
+3. Tell me which pages have a Calendly embed or link, so I know where bookings can be tracked."""),
     ("w0-ads-tag", "Install the Google Ads conversion tag", """Please add Google Ads conversion tracking to archangeltrust.com. There is currently no Google Ads (AW-) tag on the site.
 
 1. Add the Google Ads global site tag (AW-<our Google Ads ID>; I'll paste it here) site-wide, alongside the GA4 tag.
