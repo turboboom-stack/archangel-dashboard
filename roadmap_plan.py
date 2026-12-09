@@ -311,7 +311,7 @@ _CAMPAIGNS = [
                              "Book in December, sign in January. Apple Valley estate planning attorney, 15+ years.",
                              "Wills, living trusts, POAs and healthcare directives, explained in plain language.",
                              "Flat-fee plans, and we fund your trust so your home actually stays out of probate."],
-            "budget_day": 5,
+            "budget_day": 20,
             "end": "2026-12-31",  # the offer is "book in December"
         },
         "sequence": [
