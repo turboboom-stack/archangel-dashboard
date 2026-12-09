@@ -319,6 +319,14 @@ def _error_text(exc, ops=None):
         topics = []
         for t in e.details.policy_finding_details.policy_topic_entries:
             texts = [x for ev in t.evidences for x in ev.text_list.texts]
+            for ev in t.evidences:
+                d = ev.destination_not_working
+                if d.expanded_url or d.last_checked_date_time:
+                    bits = [d.expanded_url, f"device {d.device.name.lower()}" if d.device else "",
+                            f"HTTP {d.http_error_code}" if d.http_error_code else "",
+                            f"DNS {d.dns_error_type.name.lower()}" if d.dns_error_type else "",
+                            f"last checked {d.last_checked_date_time}" if d.last_checked_date_time else ""]
+                    texts.append(" · ".join(b for b in bits if b))
             topics.append(f'{t.topic} ({t.type_.name.lower()})' + (f' triggered by "{", ".join(texts)}"' if texts else ""))
         pv = e.details.policy_violation_details
         if pv.key.policy_name:
