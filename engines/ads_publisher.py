@@ -62,7 +62,9 @@ def spec(c):
         "negatives": [n.lstrip("-").strip() for n in a.get("negatives", [])],
         "headlines": a["headlines"][:15],
         "descriptions": a["descriptions"][:4],
-        "final_url": f"{plan.SITE}{c['landing_page']['slug']}",
+        # ?src=ads: Google cached a stale "destination not working" verdict for the bare
+        # /plan-for-2027 URL (Dec 2026); a distinct URL gets a fresh check. Same page.
+        "final_url": f"{plan.SITE}{c['landing_page']['slug']}?src=ads",
         "url_suffix": f"utm_source=google&utm_medium=cpc&utm_campaign={c['key']}",
         "path1": _path(c["landing_page"]["slug"]),
     }
