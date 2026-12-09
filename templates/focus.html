@@ -316,10 +316,15 @@
     s.querySelectorAll('.fx-toggle').forEach(function (b) {
       b.addEventListener('click', function () { var el = document.getElementById(b.dataset.target); el.hidden = !el.hidden; b.textContent = el.hidden ? 'Show' : 'Hide'; });
     });
+    // persisted "copied" (the Go live step reloads the page when the campaign is turned on)
+    var copiedKey = store((s.dataset.key || s.dataset.i) + ':copied');
+    if (localStorage.getItem(copiedKey) === '1') s.dataset.copied = '1';
     s.querySelectorAll('.fx-copy-btn').forEach(function (b) {
+      if (s.dataset.copied) b.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
       b.addEventListener('click', function () {
         navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent).then(function () {
-          b.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied'; s.dataset.copied = '1'; gate(s);
+          b.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied'; s.dataset.copied = '1';
+          localStorage.setItem(copiedKey, '1'); gate(s);
         });
       });
     });
