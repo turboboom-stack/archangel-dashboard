@@ -69,7 +69,7 @@ ADS_CAMPAIGN = {
                      "about 15 conversions."),
     "goals": "Account defaults: Submit lead form + Book appointment (Phone click and Contact Us are secondary)",
     "sitelinks": [
-        {"text": "Living Trusts", "d1": "Avoid probate for your family", "d2": "Fund your trust the right way",
+        {"text": "Living Trusts", "d1": "Avoid probate for your family", "d2": "Trusts, explained simply",
          "url": "/services/living-trusts"},
         {"text": "Estate Planning", "d1": "Wills, trusts, POAs, directives", "d2": "One complete plan",
          "url": "/services/estate-planning"},
@@ -305,12 +305,12 @@ _CAMPAIGNS = [
             "headlines": ["Start 2027 With a Plan", "Estate Planning Checklist", "Plan Before the New Year",
                           "Apple Valley Estate Planning", "Wills, Trusts & POAs", "15+ Years | 4.8 Stars",
                           "Book Your Consultation", "January Signing Slots Open", "Protect Your Family in 2027",
-                          "Keep Your Home Out of Probate", "Name Guardians for Your Kids", "Flat-Fee Estate Plans",
+                          "Keep Your Home Out of Probate", "Name Guardians for Your Kids", "Talk to a Local Attorney",
                           "Serving Victorville & Hesperia", "Will or Trust? We'll Explain", "Don't Leave a Mess for Family"],
             "descriptions": ["Get the 2027 Estate Planning Checklist: 12 steps to protect your family this year.",
                              "Book in December, sign in January. Apple Valley estate planning attorney, 15+ years.",
                              "Wills, living trusts, POAs and healthcare directives, explained in plain language.",
-                             "Flat-fee plans, and we fund your trust so your home actually stays out of probate."],
+                             "A living trust can help keep your home out of probate. We'll explain your options."],
             "budget_day": 20,
             "end": "2026-12-31",  # the offer is "book in December"
         },

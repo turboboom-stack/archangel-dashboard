@@ -75,8 +75,14 @@ def problems(s):
         out.append("Needs at least 3 headlines")
     if len(s["descriptions"]) < 2:
         out.append("Needs at least 2 descriptions")
-    banned = re.compile(r"free consult|specialist|expert|guarantee|\bbest\b|#1", re.I)
-    out += [f'Banned wording: "{t}"' for t in s["headlines"] + s["descriptions"] if banned.search(t)]
+    # Jordan, Dec 2026: no fee/pricing language and no promises about what the firm does for a
+    # client (e.g. "Flat-Fee Estate Plans", "we fund your trust").
+    banned = re.compile(r"free consult|specialist|expert|guarantee|\bbest\b|#1|flat[- ]?fee|"
+                        r"\b(our|low|no|fixed|set|one|upfront|transparent) fees?\b|pric|afford|cheap|low[- ]cost|"
+                        r"discount|included|\bwe (fund|handle|file|do)\b|fund your trust", re.I)
+    ad_text = (s["headlines"] + s["descriptions"] + s["callouts"]
+               + [t for x in s["sitelinks"] for t in (x["text"], x["d1"], x["d2"])])
+    out += [f'Banned wording: "{t}"' for t in ad_text if banned.search(t)]
     out += [f'Sitelink text over 25 characters: "{x["text"]}"' for x in s["sitelinks"] if len(x["text"]) > 25]
     out += [f'Sitelink line over 35 characters: "{t}"' for x in s["sitelinks"] for t in (x["d1"], x["d2"]) if len(t) > 35]
     out += [f'Callout over 25 characters: "{t}"' for t in s["callouts"] if len(t) > 25]
