@@ -45,7 +45,7 @@ def campaign_steps(c, done, current, master, prompts, ads_ctx, launch_done_at, q
                        ("People searching", top_kw),
                        ("What we'll build", f"A blog post, the {c['landing_page']['slug']} landing page, "
                                             f"{c['lead_magnet']['title']}, a {len(c['sequence'])}-email sequence "
-                                            f"and a Google Ads ad group"),
+                                            f"and its own Google Ads campaign"),
                        ("Launch", c["dates"])]),
     ]
 
@@ -119,8 +119,9 @@ def campaign_steps(c, done, current, master, prompts, ads_ctx, launch_done_at, q
                   "Send yourself the test email"],
               kind="copy", done=d("aspen"),
               prompts=[{"label": "Email sequence prompt", "text": prompts["email"]}]),
-        _step(f"{k}-ads", "Set up the Google Ads ad group", "We prepared this",
-              "Everything is built from the plan. You only review and approve. It's created paused.",
+        _step(f"{k}-ads", "Approve the Google Ads campaign", "We prepared this",
+              "The whole campaign is drafted from the plan: budget, dates, locations, bidding, ad group, "
+              "keywords, ad and extras. You review and approve. It's created paused.",
               kind="ads", done=d("ads"), ads=ads_ctx),
         _step(f"{k}-qa", "Test the whole path before spending money", "Check, 10 minutes",
               "A broken form or missing tag means paying for clicks we can't see or follow up on.",
@@ -132,7 +133,7 @@ def campaign_steps(c, done, current, master, prompts, ads_ctx, launch_done_at, q
                          "GA4 Realtime shows the form_submit event"]),
         _step(f"{k}-launch", "Go live", "Two switches",
               "Turn on the ads and make the page public at the same time.",
-              do=["Turn on the ad group (button below, or in Google Ads)",
+              do=["Turn on the campaign (button below, or in Google Ads)",
                   "Copy the go-live prompt into Aspen"],
               kind="copy", done=d("launch"), ads_enable=ads_ctx,
               prompts=[{"label": "Go-live prompt", "text": noindex_prompt(c)}]),

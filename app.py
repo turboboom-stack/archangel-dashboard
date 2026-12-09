@@ -53,6 +53,10 @@ with app.app_context():
         if _existing_lm and "called_at" not in _existing_lm:
             _conn.execute(text("ALTER TABLE lead_magnet_signups ADD COLUMN called_at DATETIME"))
 
+        _existing_ra = {row[1] for row in _conn.execute(text("PRAGMA table_info(roadmap_ads)"))}
+        if _existing_ra and "campaign_resource" not in _existing_ra:
+            _conn.execute(text("ALTER TABLE roadmap_ads ADD COLUMN campaign_resource VARCHAR(256)"))
+
         _existing_bd = {row[1] for row in _conn.execute(text("PRAGMA table_info(blog_drafts)"))}
         for _col, _typedef in [
             ("review_token",       "VARCHAR(64)"),
@@ -564,15 +568,16 @@ def _ads_context(c):
     from engines import ads_publisher
     s = ads_publisher.spec(c)
     src = CacheMetadata.get("google_ads_api")
-    campaigns = (db.session.query(GoogleAdsCampaignDaily.campaign_id, GoogleAdsCampaignDaily.campaign_name,
-                                  GoogleAdsCampaignDaily.location)
-                 .filter(GoogleAdsCampaignDaily.channel_type.ilike("%search%"))
-                 .distinct().all())
-    campaigns = sorted(campaigns, key=lambda r: (r.location != "AV", r.campaign_name or ""))
+    rec = RoadmapAds.query.filter_by(campaign_key=c["key"]).first()
+    legacy = rec if rec and rec.ad_group_resource and not rec.campaign_resource else None
+    legacy_parent = None
+    if legacy and legacy.parent_campaign_id:
+        row = GoogleAdsCampaignDaily.query.filter_by(campaign_id=legacy.parent_campaign_id).first()
+        legacy_parent = row.campaign_name if row else legacy.parent_campaign_id
     return {"spec": s, "problems": ads_publisher.problems(s),
             "api_ready": bool(config.ADS_API_ENABLED and src.status == "ok"),
             "api_error": (src.error_msg or "")[:160] if src.status == "error" else "",
-            "campaigns": campaigns, "record": RoadmapAds.query.filter_by(campaign_key=c["key"]).first()}
+            "record": None if legacy else rec, "legacy": legacy, "legacy_parent": legacy_parent}
 
 
 @app.route("/focus/campaign/<key>")
@@ -625,8 +630,7 @@ def focus_alerts():
 def focus_ads_editor_csv(key):
     from engines import ads_publisher
     c = _campaign_or_404(key)
-    name = (request.args.get("campaign") or "").strip() or "AV | Search"
-    body = ads_publisher.editor_csv(c, name)
+    body = ads_publisher.editor_csv(c)
     return app.response_class(body, mimetype="text/csv", headers={
         "Content-Disposition": f'attachment; filename="{key}-google-ads-editor.csv"'})
 
@@ -636,23 +640,28 @@ def focus_ads_action(key, action):
     from models import RoadmapAds
     from engines import ads_publisher
     c = _campaign_or_404(key)
-    data = request.get_json(silent=True) or {}
     record = RoadmapAds.query.filter_by(campaign_key=key).first()
     if action == "dry-run":
-        return jsonify(ads_publisher.dry_run(c, data.get("campaign_id", "")))
+        return jsonify(ads_publisher.dry_run(c))
     if action == "create":
-        if record and record.ad_group_resource:
-            return jsonify({"ok": False, "error": "This ad group was already created."}), 409
-        result = ads_publisher.create(c, data.get("campaign_id", ""))
+        if record and record.campaign_resource:
+            return jsonify({"ok": False, "error": "This campaign was already created."}), 409
+        result = ads_publisher.create(c)
         if result["ok"]:
-            db.session.add(RoadmapAds(campaign_key=key, parent_campaign_id=data.get("campaign_id"),
-                                      ad_group_resource=result["ad_group"]))
+            # A pre-Dec 9 row (ad group inside an existing campaign) is replaced by the new campaign.
+            record = record or RoadmapAds(campaign_key=key)
+            record.parent_campaign_id = None
+            record.campaign_resource = result.get("campaign")
+            record.ad_group_resource = result.get("ad_group")
+            record.created_at = datetime.utcnow()
+            record.enabled_at = None
+            db.session.add(record)
             db.session.commit()
         return jsonify(result)
     if action == "enable":
-        if not (record and record.ad_group_resource):
-            return jsonify({"ok": False, "error": "Create the ad group first."}), 409
-        result = ads_publisher.enable(record.ad_group_resource)
+        if not (record and record.campaign_resource):
+            return jsonify({"ok": False, "error": "Create the campaign first."}), 409
+        result = ads_publisher.enable(record.campaign_resource, record.ad_group_resource)
         if result["ok"]:
             record.enabled_at = datetime.utcnow()
             db.session.commit()

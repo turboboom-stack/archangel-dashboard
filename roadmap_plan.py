@@ -1,6 +1,6 @@
 """30-day micro-campaign roadmap (Nov 23 - Dec 20, 2026).
 
-Each weekly campaign = one blog + one landing page + one Google Ads ad group +
+Each weekly campaign = one blog + one landing page + one Google Ads campaign +
 one lead magnet + one Aspen email sequence, all built on the same pain point
 and the same creative. Topics come from 12 months of GA4 blog traffic and 16
 months of Search Console queries (pulled 2026-11-20).
@@ -52,6 +52,36 @@ REVIEW_NOTE = ("All four drafts go to Victoria and Chris in one email on Mon Nov
                "ads, guide and emails in line with the approved blog, then 3 days for the Aspen agent to build. "
                "If an approval slips, that campaign's launch slips by the same amount. The others keep going.")
 GEO = "Apple Valley, Victorville, Hesperia, Barstow (+15 mi) — SD paused"
+
+# Every roadmap campaign becomes its own Google Ads search campaign, drafted in full for
+# Jordan's approval and created PAUSED. Per-campaign values (name, budget_day, end) live
+# in each campaign's "ads" block; everything shared lives here.
+ADS_CAMPAIGN = {
+    "locations": ["Apple Valley, California", "Victorville, California", "Hesperia, California",
+                  "Barstow, California"],
+    "location_rule": "People in or regularly in these places (not people only searching about them)",
+    "language": "English",
+    "networks": "Google Search only (no search partners, no Display)",
+    "bidding": "Maximize clicks",
+    "cpc_cap": 8.00,
+    "bidding_note": ("Maximize clicks with an $8 cap to start: conversion tracking only went live Dec 9, so "
+                     "Google has no conversion history to bid on yet. Switch to Maximize conversions after "
+                     "about 15 conversions."),
+    "goals": "Account defaults: Submit lead form + Book appointment (Phone click and Contact Us are secondary)",
+    "sitelinks": [
+        {"text": "Living Trusts", "d1": "Avoid probate for your family", "d2": "Fund your trust the right way",
+         "url": "/services/living-trusts"},
+        {"text": "Estate Planning", "d1": "Wills, trusts, POAs, directives", "d2": "One complete plan",
+         "url": "/services/estate-planning"},
+        {"text": "About Our Firm", "d1": "Apple Valley attorneys", "d2": "Serving the High Desert",
+         "url": "/about"},
+        {"text": "Common Questions", "d1": "Plain-language answers", "d2": "Trusts, wills and probate",
+         "url": "/faqs"},
+    ],
+    "callouts": ["15+ Years Experience", "Local Apple Valley Office", "Video Consults Available",
+                 "Plain-Language Advice"],
+    "call": OFFICE_PHONE,
+}
 
 DATA_AS_OF = "2026-11-20"
 
@@ -282,6 +312,7 @@ _CAMPAIGNS = [
                              "Wills, living trusts, POAs and healthcare directives, explained in plain language.",
                              "Flat-fee plans, and we fund your trust so your home actually stays out of probate."],
             "budget_day": 5,
+            "end": "2026-12-31",  # the offer is "book in December"
         },
         "sequence": [
             {"day": 0, "subject": "Your 2027 Estate Planning Checklist", "goal": "Deliver PDF"},
@@ -333,9 +364,9 @@ CAMPAIGN_TASK_TEMPLATE = [
     ("magnet", "Aspen agent: create the guide PDF from the approved blog (Guide & materials tab)", True),
     ("lp", "Aspen agent: build the landing page (copy the prompt)", True),
     ("aspen", "Aspen: build the email sequence from the approved blog, then test with a seed email", True),
-    ("ads", "Google Ads: create the ad group (keywords, negatives, RSA, sitelinks to landing page + blog)", True),
+    ("ads", "Google Ads: approve the drafted campaign (budget, dates, locations, keywords, ad, extras); created paused", True),
     ("qa", "QA: submit a test lead and confirm it shows in Aspen + here, and that conversions fire", True),
-    ("launch", "Launch the ad group, take the landing page off noindex", True),
+    ("launch", "Turn on the campaign, take the landing page off noindex", True),
     ("review", "Day-7 review: search terms, negatives, CTR, landing page conversion rate; log metrics", True),
 ]
 

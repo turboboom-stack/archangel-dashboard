@@ -324,11 +324,16 @@ class ActionItem(db.Model):
 
 
 class RoadmapAds(db.Model):
-    """The Google Ads ad group created from a roadmap campaign (focus mode)."""
+    """The Google Ads campaign created from a roadmap campaign (focus mode).
+
+    Rows from before Dec 9 2026 hold only an ad group added to an existing campaign
+    (parent_campaign_id, no campaign_resource); those get rebuilt as their own campaign.
+    """
     __tablename__ = "roadmap_ads"
     id = db.Column(db.Integer, primary_key=True)
     campaign_key = db.Column(db.String(32), unique=True, nullable=False)
     parent_campaign_id = db.Column(db.String(32))
+    campaign_resource = db.Column(db.String(256))
     ad_group_resource = db.Column(db.String(256))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     enabled_at = db.Column(db.DateTime, nullable=True)

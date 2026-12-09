@@ -132,6 +132,25 @@
 
   {% if s.kind == 'ads' %}{% set a = s.ads %}
   <div class="fx-card">
+    <div class="arc-label">Campaign</div>
+    <div class="mb-3"><strong>{{ a.spec.campaign }}</strong> · Search · created paused</div>
+    <div class="arc-label">Budget</div>
+    <div class="mb-3">${{ '%.0f'|format(a.spec.budget_day) }}/day (about ${{ '%.0f'|format(a.spec.budget_day * 30.4) }}/month)</div>
+    <div class="arc-label">Dates</div>
+    <div class="mb-3">Starts {{ a.spec.start }} · {% if a.spec.end %}ends {{ a.spec.end }}{% else %}no end date (runs until you pause it){% endif %}</div>
+    <div class="arc-label">Bidding</div>
+    <div class="mb-3">{{ a.spec.bidding }}, max ${{ '%.2f'|format(a.spec.cpc_cap) }} per click<div class="arc-meta">{{ a.spec.bidding_note }}</div></div>
+    <div class="arc-label">Locations</div>
+    <div class="mb-3">{% for l in a.spec.locations %}<span class="fx-chip">{{ l.split(',')[0] }}</span>{% endfor %}<div class="arc-meta">{{ a.spec.location_rule }}</div></div>
+    <div class="arc-label">Networks and language</div>
+    <div class="mb-3">{{ a.spec.networks }} · {{ a.spec.language }}</div>
+    <div class="arc-label">Tracking added to every ad click</div>
+    <div class="mb-3"><code>?{{ a.spec.url_suffix }}</code><div class="arc-meta">So the dashboard can tie bookings back to this campaign.</div></div>
+    <div class="arc-label">Conversion goals</div>
+    <div>{{ a.spec.goals }}</div>
+  </div>
+
+  <div class="fx-card">
     <div class="arc-label">Ad group</div>
     <div class="mb-3">{{ a.spec.ad_group }} · lands on <a href="{{ a.spec.final_url }}" target="_blank" rel="noopener">{{ a.spec.final_url }}</a></div>
     <div class="arc-label">Keywords</div>
@@ -142,32 +161,42 @@
     <div class="mb-3">{% for h in a.spec.headlines %}<div class="fx-hl"><span>{{ h }}</span><span class="n {% if h|length > 30 %}over{% endif %}">{{ h|length }}/30</span></div>{% endfor %}</div>
     <div class="arc-label">Descriptions</div>
     <div>{% for d in a.spec.descriptions %}<div class="fx-hl"><span>{{ d }}</span><span class="n {% if d|length > 90 %}over{% endif %}">{{ d|length }}/90</span></div>{% endfor %}</div>
+  </div>
+
+  <div class="fx-card">
+    <div class="arc-label">Sitelinks</div>
+    <div class="mb-3">{% for x in a.spec.sitelinks %}<div class="fx-hl"><span><strong>{{ x.text }}</strong> · {{ x.d1 }} · {{ x.d2 }}</span><span class="n">{{ x.url.replace(plan.SITE, '') }}</span></div>{% endfor %}</div>
+    <div class="arc-label">Callouts</div>
+    <div class="mb-3">{% for t in a.spec.callouts %}<span class="fx-chip">{{ t }}</span>{% endfor %}</div>
+    <div class="arc-label">Call button</div>
+    <div>{{ a.spec.call }}</div>
     {% if a.problems %}<div class="fx-msg bad mt-3">{% for p in a.problems %}<div>{{ p }}</div>{% endfor %}</div>{% endif %}
   </div>
 
+  {% if a.legacy %}
+  <div class="fx-card"><strong>Already in Google Ads as an ad group only.</strong> On {{ a.legacy.created_at.strftime('%b') }} {{ a.legacy.created_at.day }} this was added as a paused ad group inside {% if a.legacy_parent %}"{{ a.legacy_parent }}"{% else %}an existing campaign{% endif %}. Creating the campaign below replaces it. Afterwards, remove that old paused ad group in Google Ads so the two don't get mixed up.</div>
+  {% endif %}
+
   {% if a.record %}
-  <div class="fx-card"><i class="bi bi-check2 fx-done-mark me-1"></i>Created in Google Ads (paused) on {{ a.record.created_at.strftime('%b') }} {{ a.record.created_at.day }}. Mark this step done.</div>
+  <div class="fx-card"><i class="bi bi-check2 fx-done-mark me-1"></i>Campaign "{{ a.spec.campaign }}" created in Google Ads (paused) on {{ a.record.created_at.strftime('%b') }} {{ a.record.created_at.day }}. Look it over there too, then mark this step done.</div>
   {% elif a.api_ready %}
   <div class="fx-card">
-    <div class="mb-2">Add it to which campaign?</div>
-    <select class="form-select mb-3 fx-parent">{% for r in a.campaigns %}<option value="{{ r.campaign_id }}">{{ r.campaign_name }}{% if r.location %} ({{ r.location }}){% endif %}</option>{% endfor %}</select>
+    <div class="mb-2">Approve the campaign above and we'll build all of it in Google Ads, paused.</div>
     <div class="d-flex gap-2 flex-wrap">
       <button class="btn arc-quiet-btn fx-ads" data-action="dry-run" data-key="{{ campaign.key }}">Check with Google first</button>
-      <button class="btn fx-btn fx-btn-primary fx-ads" data-action="create" data-key="{{ campaign.key }}" disabled>Create it, paused</button>
+      <button class="btn fx-btn fx-btn-primary fx-ads" data-action="create" data-key="{{ campaign.key }}" disabled>Approve and create, paused</button>
     </div>
     <div class="fx-msg"></div>
     <div class="arc-meta mt-2">Nothing spends money until you turn it on in the Go live step.</div>
   </div>
   {% else %}
   <div class="fx-card">
-    <div class="mb-2"><strong>Google Ads isn't connected to the dashboard yet</strong>, so use Google Ads Editor. It's in your urgent queue to reconnect; after that this becomes one click.</div>
-    <label class="arc-label d-block" for="fxCamp">Exact name of your Apple Valley search campaign</label>
-    <input id="fxCamp" class="form-control mb-3 fx-campname" placeholder="e.g. AV | Search">
-    <a class="btn fx-btn fx-btn-primary fx-csv" data-href="/api/focus/ads/{{ campaign.key }}/editor.csv"><i class="bi bi-download me-1"></i>Download Editor file</a>
+    <div class="mb-2"><strong>Google Ads isn't connected to the dashboard right now</strong>, so use Google Ads Editor. It's in your urgent queue to reconnect; after that this becomes one click.</div>
+    <a class="btn fx-btn fx-btn-primary fx-csv" href="/api/focus/ads/{{ campaign.key }}/editor.csv"><i class="bi bi-download me-1"></i>Download Editor file</a>
     <ol class="fx-do mt-3 small">
       <li>Open Google Ads Editor and click Get recent changes</li>
       <li>Account → Import → From file, pick the downloaded file</li>
-      <li>Check the preview: one paused ad group, its keywords and the ad</li>
+      <li>Check the preview: one paused campaign with its ad group, keywords, ad, sitelinks, callouts and call button</li>
       <li>Click Keep, then Post</li>
     </ol>
   </div>
@@ -176,9 +205,9 @@
 
   {% if s.ads_enable %}{% set a = s.ads_enable %}
   <div class="fx-card">
-    {% if a.record and a.record.enabled_at %}<i class="bi bi-check2 fx-done-mark me-1"></i>Ad group is on since {{ a.record.enabled_at.strftime('%b') }} {{ a.record.enabled_at.day }}.
-    {% elif a.record and a.api_ready %}<button class="btn fx-btn fx-btn-primary fx-ads" data-action="enable" data-key="{{ campaign.key }}">Turn on the ad group</button><div class="fx-msg"></div>
-    {% else %}In Google Ads, open ad group "{{ a.spec.ad_group }}" and set it to Enabled.{% endif %}
+    {% if a.record and a.record.enabled_at %}<i class="bi bi-check2 fx-done-mark me-1"></i>Campaign is on since {{ a.record.enabled_at.strftime('%b') }} {{ a.record.enabled_at.day }}.
+    {% elif a.record and a.api_ready %}<button class="btn fx-btn fx-btn-primary fx-ads" data-action="enable" data-key="{{ campaign.key }}">Turn on the campaign</button><div class="fx-msg"></div>
+    {% else %}In Google Ads, open campaign "{{ a.spec.campaign }}" and set it to Enabled.{% endif %}
   </div>
   {% endif %}
 
@@ -330,20 +359,15 @@
       });
     });
     s.querySelectorAll('.fx-csv').forEach(function (a) {
-      var input = s.querySelector('.fx-campname'), k = store('campname');
-      if (localStorage.getItem(k)) input.value = localStorage.getItem(k);
-      a.addEventListener('click', function (e) {
-        if (!input.value.trim()) { e.preventDefault(); input.focus(); input.classList.add('is-invalid'); return; }
-        localStorage.setItem(k, input.value.trim());
-        a.href = a.dataset.href + '?campaign=' + encodeURIComponent(input.value.trim());
+      a.addEventListener('click', function () {
         s.dataset.adsReady = '1'; setTimeout(function () { gate(s); }, 300);
       });
     });
     s.querySelectorAll('.fx-ads').forEach(function (b) {
       b.addEventListener('click', function () {
-        var card = b.closest('.fx-card'), msg = card.querySelector('.fx-msg'), parent = card.querySelector('.fx-parent');
+        var card = b.closest('.fx-card'), msg = card.querySelector('.fx-msg');
         b.disabled = true; msg.className = 'fx-msg'; msg.textContent = 'Talking to Google Ads…';
-        post('/api/focus/ads/' + b.dataset.key + '/' + b.dataset.action, {campaign_id: parent ? parent.value : ''}).then(function (j) {
+        post('/api/focus/ads/' + b.dataset.key + '/' + b.dataset.action, {}).then(function (j) {
           if (!j.ok) throw new Error(j.error || 'Google Ads said no');
           if (b.dataset.action === 'dry-run') { msg.className = 'fx-msg good'; msg.textContent = 'Google checked it: everything is valid. Create it when ready.'; card.querySelector('[data-action="create"]').disabled = false; b.disabled = false; }
           else { location.reload(); }

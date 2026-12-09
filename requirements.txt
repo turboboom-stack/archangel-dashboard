@@ -4,7 +4,7 @@ apscheduler>=3.10
 google-auth>=2.0
 google-auth-oauthlib>=1.0
 google-api-python-client>=2.0
-google-ads>=24.0
+google-ads==32.0.0
 anthropic>=0.40
 gunicorn>=21.0
 tzdata>=2024.1

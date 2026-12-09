@@ -44,7 +44,7 @@
       <span class="step"><i class="bi bi-pencil me-1"></i>Blog draft</span><span class="arrow">→</span>
       <span class="step" style="border-color: var(--arc-accent);"><i class="bi bi-person-check me-1"></i>Victoria approves</span><span class="arrow">→</span>
       <span class="step"><i class="bi bi-arrow-repeat me-1"></i>Landing page, ads, guide &amp; emails match the approved blog</span><span class="arrow">→</span>
-      <span class="step"><i class="bi bi-badge-ad me-1"></i>Google Ads ad group</span><span class="arrow">→</span>
+      <span class="step"><i class="bi bi-badge-ad me-1"></i>Google Ads campaign (you approve)</span><span class="arrow">→</span>
       <span class="step"><i class="bi bi-window me-1"></i>Landing page (Aspen agent builds)</span><span class="arrow">→</span>
       <span class="step"><i class="bi bi-file-earmark-arrow-down me-1"></i>Guide download</span><span class="arrow">→</span>
       <span class="step"><i class="bi bi-envelope-paper me-1"></i>Aspen sequence</span><span class="arrow">→</span>
@@ -171,7 +171,7 @@
     </table>
   </div>
 </div>
-<div class="small text-muted mb-4"><i class="bi bi-info-circle me-1"></i>Ad groups stack: once all four are live, spend is ${{ campaigns|sum(attribute='ads.budget_day') }}/day (~${{ (campaigns|sum(attribute='ads.budget_day')) * 30 }}/mo), inside the $500–1,000 budget. Shift money toward whichever ad group has the lowest cost per lead after its Day-7 review.</div>
+<div class="small text-muted mb-4"><i class="bi bi-info-circle me-1"></i>Each roadmap campaign is its own Google Ads campaign with its own budget. Once all four are live, spend is ${{ campaigns|sum(attribute='ads.budget_day') }}/day (~${{ (campaigns|sum(attribute='ads.budget_day')) * 30 }}/mo), inside the $500–1,000 budget. Shift money toward whichever campaign has the lowest cost per lead after its Day-7 review.</div>
 
 <!-- Campaign detail -->
 {% for c in campaigns %}
@@ -277,8 +277,8 @@
           <ol class="mb-0">{% for d in c.ads.descriptions %}<li>{{ d }} <span class="text-muted">({{ d|length }})</span></li>{% endfor %}</ol>
         </div>
         <div class="col-lg-5">
-          <div class="mb-2"><strong>Ad group:</strong> {{ c.ads.ad_group }}</div>
-          <div class="mb-2"><strong>Budget:</strong> ${{ c.ads.budget_day }}/day · Max conversions once tracking is fixed (manual CPC until then)</div>
+          <div class="mb-2"><strong>Campaign:</strong> AV | {{ c.name }} · <strong>Ad group:</strong> {{ c.ads.ad_group }}</div>
+          <div class="mb-2"><strong>Budget:</strong> ${{ c.ads.budget_day }}/day{% if c.ads.end %}, ends {{ c.ads.end }}{% endif %} · {{ plan.ADS_CAMPAIGN.bidding }} (max ${{ '%.0f'|format(plan.ADS_CAMPAIGN.cpc_cap) }}/click) until about 15 conversions, then Maximize conversions</div>
           <div class="mb-2"><strong>Geo:</strong> {{ plan.GEO }}</div>
           <div class="mb-2"><strong>Final URL:</strong> <code>https://www.archangeltrust.com{{ c.landing_page.slug }}?utm_source=google&amp;utm_medium=cpc&amp;utm_campaign={{ c.key }}</code></div>
           <div class="arc-label mt-3 mb-1">Keywords</div>
