@@ -996,23 +996,50 @@ def save_roadmap_metric():
     return redirect(url_for("roadmap") + f"#c-{key}")
 
 
-@app.route("/webhook/lead-magnet", methods=["POST"])
+SITE_ORIGINS = {"https://www.archangeltrust.com", "https://archangeltrust.com"}
+
+
+def _site_cors(resp):
+    resp = app.make_response(resp)
+    origin = request.headers.get("Origin", "")
+    if origin in SITE_ORIGINS:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        resp.headers["Access-Control-Max-Age"] = "86400"
+        resp.headers["Vary"] = "Origin"
+    return resp
+
+
+@app.route("/webhook/lead-magnet", methods=["POST", "OPTIONS"])
 def lead_magnet_webhook():
-    """Webflow form submission (lead-magnet download) -> log it and forward to Aspen
-    with properties.campaign so Aspen starts that campaign's sequence. Webflow site
-    webhooks can't send custom headers, so the secret rides in ?key=."""
+    """Lead-magnet form submission -> log it and forward to Aspen with properties.campaign
+    so Aspen starts that campaign's sequence.
+
+    The Aspen-built site posts straight from the visitor's browser (CORS, no secret: a
+    secret in public JS isn't one). Other callers (old Webflow site webhooks, which can't
+    send custom headers) still need ?key= when LEAD_WEBHOOK_SECRET is set."""
+    if request.method == "OPTIONS":
+        return _site_cors(app.response_class(status=204))
+    return _site_cors(_lead_magnet())
+
+
+def _lead_magnet():
     import roadmap_plan as plan
     from models import LeadMagnetSignup
     from connectors import aspen_connector
 
+    from_site = request.headers.get("Origin", "") in SITE_ORIGINS
     secret = os.environ.get("LEAD_WEBHOOK_SECRET") or config._env.get("LEAD_WEBHOOK_SECRET", "")
-    if secret and not hmac.compare_digest(request.args.get("key", ""), secret):
+    if secret and not from_site and not hmac.compare_digest(request.args.get("key", ""), secret):
         return jsonify({"error": "Unauthorized"}), 401
 
     body = request.get_json(silent=True) or request.form.to_dict()
     data = (body.get("payload") or {}).get("data") or body.get("data") or body
     fields = {k.lower().strip(): v for k, v in data.items() if isinstance(v, str)}
-    email = fields.get("email") or fields.get("email address") or ""
+    email = (fields.get("email") or fields.get("email address") or "").strip()
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        return jsonify({"error": "A valid email is required"}), 400
     name = fields.get("name") or fields.get("full name") or ""
     phone = fields.get("phone") or fields.get("phone number") or ""
     campaign = (fields.get("campaign") or request.args.get("campaign") or "").strip()
