@@ -1057,9 +1057,11 @@ def _lead_magnet():
             return jsonify({"received": True, "campaign": campaign, "duplicate": True})
 
     first, _, last = name.partition(" ")
+    camp = next((c for c in plan.CAMPAIGNS if c["key"] == campaign), None)
     sent = aspen_connector.send_contact_created(
         email, first_name=first, last_name=last,
         properties={"campaign": campaign, "source": "lead_magnet", "phone": phone},
+        tags=[camp["name"]] if camp else None,  # e.g. "Plan Before 2027", so staff see where the lead came from
     )
     signup = LeadMagnetSignup(campaign_key=campaign, email=email, name=name, phone=phone, aspen_sent=bool(sent))
     db.session.add(signup)
