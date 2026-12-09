@@ -288,11 +288,46 @@ def _mutate(client, ops, validate_only):
     return client.get_service("GoogleAdsService").mutate(request=req)
 
 
-def _error_text(exc):
+def _describe_op(op):
+    """Name the piece of the campaign a mutate operation creates, for error messages."""
+    kind = type(op).pb(op).WhichOneof("operation")
+    if kind == "asset_operation":
+        a = op.asset_operation.create
+        if a.sitelink_asset.link_text:
+            return f'sitelink "{a.sitelink_asset.link_text}"'
+        if a.callout_asset.callout_text:
+            return f'callout "{a.callout_asset.callout_text}"'
+        return f'call button {a.call_asset.phone_number}'
+    if kind == "ad_group_criterion_operation":
+        k = op.ad_group_criterion_operation.create.keyword
+        return f'{"negative " if op.ad_group_criterion_operation.create.negative else ""}keyword "{k.text}"'
+    if kind == "ad_group_ad_operation":
+        return "the ad (headlines/descriptions)"
+    return kind.replace("_operation", "").replace("_", " ")
+
+
+def _error_text(exc, ops=None):
     failure = getattr(exc, "failure", None)
-    if failure is not None:
-        return "; ".join(e.message for e in failure.errors)[:500]
-    return str(exc)[:500]
+    if failure is None:
+        return str(exc)[:500]
+    parts = []
+    for e in failure.errors:
+        where = ""
+        for el in e.location.field_path_elements:
+            if el.field_name == "mutate_operations" and ops is not None and el.index < len(ops):
+                where = _describe_op(ops[el.index])
+        topics = []
+        for t in e.details.policy_finding_details.policy_topic_entries:
+            texts = [x for ev in t.evidences for x in ev.text_list.texts]
+            topics.append(f'{t.topic} ({t.type_.name.lower()})' + (f' triggered by "{", ".join(texts)}"' if texts else ""))
+        pv = e.details.policy_violation_details
+        if pv.key.policy_name:
+            topics.append(f'{pv.key.policy_name} triggered by "{pv.key.violating_text}"')
+        msg = e.message
+        if topics:
+            msg += " Policy: " + "; ".join(topics) + "."
+        parts.append(f"{where}: {msg}" if where else msg)
+    return " | ".join(dict.fromkeys(parts))[:900]
 
 
 def dry_run(c):
@@ -302,10 +337,11 @@ def dry_run(c):
         return {"ok": False, "error": "Fix these first: " + "; ".join(problems(s))}
     try:
         client = _client()
-        _mutate(client, _operations(client, s), validate_only=True)
+        ops = _operations(client, s)
+        _mutate(client, ops, validate_only=True)
         return {"ok": True}
     except Exception as e:
-        return {"ok": False, "error": _error_text(e)}
+        return {"ok": False, "error": _error_text(e, locals().get("ops"))}
 
 
 def create(c):
@@ -315,7 +351,8 @@ def create(c):
         return check
     try:
         client = _client()
-        resp = _mutate(client, _operations(client, spec(c)), validate_only=False)
+        ops = _operations(client, spec(c))
+        resp = _mutate(client, ops, validate_only=False)
         out = {"ok": True}
         for r in resp.mutate_operation_responses:
             if r.campaign_result.resource_name and "campaign" not in out:
@@ -324,7 +361,7 @@ def create(c):
                 out["ad_group"] = r.ad_group_result.resource_name
         return out
     except Exception as e:
-        return {"ok": False, "error": _error_text(e)}
+        return {"ok": False, "error": _error_text(e, locals().get("ops"))}
 
 
 def enable(campaign_resource, ad_group_resource):
