@@ -62,6 +62,13 @@ def _refresh_all(app):
     except Exception as e:
         logger.error("Action items error: %s", e)
 
+    try:
+        from engines import site_checks
+        closed = site_checks.run(app)
+        logger.info("Site checks: closed %s", closed)
+    except Exception as e:
+        logger.error("Site checks error: %s", e)
+
     logger.info("Cache refresh complete")
 
 

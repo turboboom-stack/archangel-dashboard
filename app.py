@@ -80,6 +80,8 @@ with app.app_context():
             _d.error = ("Check these figures before sending for approval: "
                         + ", ".join(f"${a:,}" for a in _odd)) if _odd else None
     db.session.commit()
+    from engines import site_checks as _sc
+    _sc.backfill()
 
 # Start background scheduler and immediately kick off a full data refresh
 from engines import cache_manager
@@ -548,12 +550,29 @@ def roadmap():
             },
         })
 
-    week0_done = sum(k in done for k, _, _ in plan.WEEK0_TASKS)
+    from models import FixLog, LaunchBrief
+    from engines import action_items as ai
+    open_tasks = [t for t in plan.WEEK0_TASKS if t[0] not in done]
+    open_items = [i for i in ai.get_all() if i.severity in ("critical", "warning")]
+    fix_log = FixLog.query.order_by(FixLog.done_at.desc()).limit(100).all()
+    awaiting = [c for c in campaigns if c["current"] and c["current"].status == "in_review" and c["current"].review_token]
+    last_ping = max((c["current"].reminder_sent_at for c in awaiting if c["current"].reminder_sent_at), default=None)
+    briefs = {b.campaign_key: b for b in LaunchBrief.query.order_by(LaunchBrief.created_at).all()}
     total_tasks = len(plan.all_task_keys())
     return render_template("roadmap.html", plan=plan, campaigns=campaigns, done=done,
                            evergreen_prompt=aspen_prompts.evergreen_sequence(),
-                           week0_done=week0_done, total_done=len(done & set(plan.all_task_keys())),
+                           open_tasks=open_tasks, open_items=open_items, fix_log=fix_log,
+                           checked=CacheMetadata.get("site_checks").last_refreshed,
+                           awaiting=awaiting, last_ping=last_ping, briefs=briefs,
+                           total_done=len(done & set(plan.all_task_keys())),
                            total_tasks=total_tasks, today=today)
+
+
+@app.route("/api/alerts/recheck", methods=["POST"])
+def recheck_alerts():
+    from engines import site_checks, action_items as ai
+    ai.run_all()
+    return jsonify({"ok": True, "closed": site_checks.run()})
 
 
 # ── Focus mode ────────────────────────────────────────────────────────────────
@@ -685,12 +704,22 @@ def focus_qa_check(key):
 def toggle_roadmap_task(task_key):
     import roadmap_plan as plan
     from models import RoadmapTask
-    if task_key not in plan.all_task_keys() or task_key.endswith(("-approved", "-send")):
+    from models import FixLog
+    auto = {f"{c['key']}-{t}" for c in plan.CAMPAIGNS for t in ("approved", "send")}
+    if task_key not in plan.all_task_keys() or task_key in auto:
         return jsonify({"error": "unknown task"}), 404
     task = RoadmapTask.query.filter_by(task_key=task_key).first() or RoadmapTask(task_key=task_key)
+    was_done = bool(task.done)
     task.done = bool((request.get_json(silent=True) or {}).get("done"))
     task.done_at = datetime.utcnow() if task.done else None
     db.session.add(task)
+    alert_titles = {k: t for k, t, _ in plan.WEEK0_TASKS}
+    if task_key in alert_titles and task.done and not was_done:
+        db.session.add(FixLog(key=task_key, title=alert_titles[task_key], how="manual", detail="Checked off by Jordan"))
+    elif task_key in alert_titles and was_done and not task.done:
+        last = FixLog.query.filter_by(key=task_key).order_by(FixLog.done_at.desc()).first()
+        if last:
+            db.session.delete(last)
     db.session.commit()
     return jsonify({"ok": True, "done": task.done})
 
@@ -773,6 +802,31 @@ def send_all_blogs_for_review():
     if flagged and not (request.get_json(silent=True) or {}).get("force"):
         return jsonify({"error": "Some drafts have flagged figures:\n" + "\n".join(flagged)}), 409
     return _email_for_review(drafts)
+
+
+@app.route("/api/roadmap/blog/nudge", methods=["POST"])
+def nudge_blog_approvals():
+    """Email Victoria and Chris a reminder listing every post that was sent and still has no decision."""
+    import roadmap_plan as plan
+    from models import BlogDraft
+    from engines import review_mailer
+    pending = []
+    for c in plan.CAMPAIGNS:
+        current = BlogDraft.query.filter(BlogDraft.campaign_key == c["key"], BlogDraft.status != "failed") \
+            .order_by(BlogDraft.created_at.desc()).first()
+        if current and current.status == "in_review" and current.review_token:
+            pending.append(current)
+    if not pending:
+        return jsonify({"error": "No posts are waiting on Victoria right now."}), 409
+    note = ((request.get_json(silent=True) or {}).get("note") or "").strip()
+    try:
+        review_mailer.send_nudge(pending, note)
+    except Exception as e:
+        return jsonify({"error": f"Email failed, nothing was sent: {e}"}), 502
+    for d in pending:
+        d.reminder_sent_at = datetime.utcnow()
+    db.session.commit()
+    return jsonify({"ok": True, "sent": len(pending)})
 
 
 @app.route("/api/roadmap/blog/<int:draft_id>/revise", methods=["POST"])
@@ -927,6 +981,66 @@ def review_blog(token):
                 review_mailer.notify_decision(draft, review)
     return render_template("blog_review.html", draft=draft, campaign=campaign, plan=plan,
                            reviews=_latest_reviews(draft.id), thanks=thanks, newer=newer)
+
+
+# ── Launch brief for Chris ──────────────────────────────────────────────────
+
+@app.route("/roadmap/<key>/brief")
+def launch_brief_preview(key):
+    """Open (creating if needed) the campaign's launch brief in preview, with a button to email it to Chris."""
+    import secrets
+    from models import LaunchBrief
+    c = _campaign_or_404(key)
+    brief = LaunchBrief.query.filter_by(campaign_key=c["key"]).order_by(LaunchBrief.created_at.desc()).first()
+    if not brief:
+        brief = LaunchBrief(campaign_key=c["key"], token=secrets.token_urlsafe(24))
+        db.session.add(brief)
+        db.session.commit()
+    return redirect(url_for("launch_brief", token=brief.token, preview=1))
+
+
+@app.route("/api/brief/<int:brief_id>/send", methods=["POST"])
+def send_launch_brief(brief_id):
+    import roadmap_plan as plan
+    from models import LaunchBrief
+    from engines import review_mailer
+    brief = db.session.get(LaunchBrief, brief_id) or abort(404)
+    c = _campaign_or_404(brief.campaign_key)
+    note = ((request.get_json(silent=True) or {}).get("note") or "").strip()
+    try:
+        review_mailer.send_launch_brief(c, f"{plan.DASHBOARD_URL}/brief/{brief.token}", note)
+    except Exception as e:
+        return jsonify({"error": f"Email failed, nothing was sent: {e}"}), 502
+    brief.sent_at = datetime.utcnow()
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+@app.route("/brief/<token>", methods=["GET", "POST"])
+def launch_brief(token):
+    """Chris's view: the live ad, landing page, guide and blog, steps to test the email sequence, and a reply box."""
+    import roadmap_plan as plan
+    from models import LaunchBrief
+    from engines import ads_publisher, review_mailer
+    brief = LaunchBrief.query.filter_by(token=token).first() or abort(404)
+    c = _campaign_or_404(brief.campaign_key)
+    preview = bool(request.args.get("preview"))
+    thanks = False
+    if request.method == "POST":
+        response = request.form.get("response")
+        notes = (request.form.get("notes") or "").strip()
+        if response not in ("good", "notes") or (response == "notes" and not notes):
+            flash("Please add your notes so we know what to change.", "danger")
+        else:
+            brief.response, brief.notes, brief.responded_at = response, notes, datetime.utcnow()
+            db.session.commit()
+            review_mailer.notify_brief_response(c, brief)
+            thanks = True
+    elif not preview and not brief.viewed_at:
+        brief.viewed_at = datetime.utcnow()
+        db.session.commit()
+    return render_template("launch_brief.html", brief=brief, c=c, plan=plan, spec=ads_publisher.spec(c),
+                           preview=preview, thanks=thanks)
 
 
 @app.route("/reviews")
@@ -1207,6 +1321,8 @@ def dismiss_action_item(item_id):
         return jsonify({"error": "Not found"}), 404
     item.is_dismissed = True
     item.dismissed_at = datetime.utcnow()
+    from models import FixLog
+    db.session.add(FixLog(key=item.rule_id, title=item.message, how="manual", detail="Dismissed by Jordan"))
     db.session.commit()
     return jsonify({"ok": True})
 

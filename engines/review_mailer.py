@@ -17,7 +17,8 @@ def _campaign(key):
 
 
 def _due(c):
-    return date.fromisoformat(c["approval_due"]).strftime("%a %b %-d")
+    due = date.fromisoformat(c["approval_due"])
+    return "As soon as you can" if due < date.today() else due.strftime("%a %b %-d")
 
 
 def _link(draft):
@@ -33,7 +34,8 @@ def _rows(drafts):
         f'{" · revised" if d.revision_of else ""}</div></td>'
         f'<td style="padding:10px 12px;border-top:1px solid #E5E7EB;white-space:nowrap;">{_due(c)}</td></tr>'
         for c, d in rows)
-    text = "\n".join(f"- {d.title} (approve by {_due(c)})\n  {_link(d)}" for c, d in rows)
+    when = lambda c: "please review as soon as you can" if _due(c) == "As soon as you can" else f"approve by {_due(c)}"
+    text = "\n".join(f"- {d.title} ({when(c)})\n  {_link(d)}" for c, d in rows)
     return html, text
 
 
@@ -121,6 +123,23 @@ def send_reminders(app):
         return len(pending)
 
 
+def send_nudge(drafts, note=""):
+    """Jordan's on-demand nudge to Victoria and Chris about posts still waiting for a decision."""
+    rows_html, rows_text = _rows(drafts)
+    n = len(drafts)
+    subject = (f"Friendly reminder: {n} blog posts waiting for your approval" if n > 1
+               else f"Friendly reminder: \"{drafts[0].title}\" is waiting for your approval")
+    intro = (f"A quick nudge on the blog post{'s' if n > 1 else ''} below. Each campaign's landing page, ads and "
+             f"emails are built from its approved post, so nothing for that campaign can go live until "
+             f"{plan.APPROVER} signs off. Open a link, read it through, and choose Approve or Request changes at "
+             f"the bottom (no login needed).")
+    extra_html = f"<p>{escape(note)}</p>" if note else ""
+    html = _wrap(f"<p>Hi Victoria and Chris,</p>{extra_html}<p>{intro}</p>{_table(rows_html)}<p>Thanks so much,<br>Jordan</p>")
+    text = ("Hi Victoria and Chris,\n\n" + (note + "\n\n" if note else "") + intro + "\n\n" + rows_text
+            + "\n\nThanks so much,\nJordan")
+    gmail_connector.send(list(plan.REVIEWER_EMAILS.values()), subject, html, text)
+
+
 def notify_decision(draft, review):
     """Tell Jordan an owner approved or asked for changes."""
     c = _campaign(draft.campaign_key)
@@ -141,3 +160,40 @@ def notify_decision(draft, review):
         gmail_connector.send(plan.NOTIFY_EMAIL, subject, html, text)
     except Exception as e:
         logger.error("Decision notification failed: %s", e)
+
+
+def send_launch_brief(c, url, note=""):
+    """Email Chris the launch brief for a live campaign: what's live and how to test the emails."""
+    to = plan.REVIEWER_EMAILS["Chris"]
+    subject = f"{c['name']} is live: a 15-minute look and a test of the emails"
+    paras = [
+        f"The {c['name']} campaign is live. I put everything we built for it on one page so you can see it the "
+        f"way a client will: the Google ad, the landing page, the {c['lead_magnet']['title']} and the follow-up emails.",
+        "The page also walks you through signing up with your own email, so you receive the guide and the "
+        f"{len(c['sequence'])} follow-up emails over {c['sequence'][-1]['day']} days and can tell me if anything "
+        "reads wrong or a link doesn't work.",
+        "At the bottom you can tell me it looks good or send notes.",
+    ]
+    if note:
+        paras.insert(0, escape(note))
+    html = _wrap("<p>Hi Chris,</p>" + "".join(f"<p>{p}</p>" for p in paras)
+                 + f'<p><a href="{url}" style="display:inline-block;background:#3B6E5C;color:#fff;padding:10px 18px;'
+                 f'border-radius:6px;text-decoration:none;font-weight:600;">Open the launch brief</a></p>'
+                 "<p>Thanks,<br>Jordan</p>")
+    text = "Hi Chris,\n\n" + "\n\n".join(re.sub(r"<[^>]+>", "", p) for p in paras) + f"\n\n{url}\n\nThanks,\nJordan"
+    gmail_connector.send(to, subject, html, text)
+
+
+def notify_brief_response(c, brief):
+    """Tell Jordan what Chris said about a launch brief."""
+    verdict = "says it looks good" if brief.response == "good" else "sent notes"
+    lines = [f"Chris {verdict} on the {c['name']} launch brief."]
+    if brief.notes:
+        lines.append(f'Notes: "{brief.notes}"')
+    url = f"{plan.DASHBOARD_URL}/roadmap#c-{c['key']}"
+    html = _wrap("".join(f"<p>{escape(l)}</p>" for l in lines) + f'<p><a href="{url}">Open the campaign</a></p>')
+    try:
+        gmail_connector.send(plan.NOTIFY_EMAIL, f"Chris {verdict}: {c['name']} launch brief", html,
+                             "\n\n".join(lines) + f"\n\n{url}")
+    except Exception as e:
+        logger.error("Brief response notification failed: %s", e)

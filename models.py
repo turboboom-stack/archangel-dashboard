@@ -421,3 +421,28 @@ class GmbReview(db.Model):
     error = db.Column(db.Text)
     posted_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class FixLog(db.Model):
+    """A fix that was completed, by Jordan (manual) or by the dashboard (auto), shown under Alerts."""
+    __tablename__ = "fix_log"
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(64))         # RoadmapTask key or action-item rule id
+    title = db.Column(db.Text, nullable=False)
+    how = db.Column(db.String(16), nullable=False)  # manual / auto
+    detail = db.Column(db.Text)
+    done_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class LaunchBrief(db.Model):
+    """A campaign's launch brief for Chris: the live ad, landing page, guide and email sequence to test."""
+    __tablename__ = "launch_briefs"
+    id = db.Column(db.Integer, primary_key=True)
+    campaign_key = db.Column(db.String(32), nullable=False)
+    token = db.Column(db.String(64), unique=True, nullable=False)
+    sent_at = db.Column(db.DateTime)
+    viewed_at = db.Column(db.DateTime)
+    response = db.Column(db.String(16))  # good / notes
+    notes = db.Column(db.Text)
+    responded_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)

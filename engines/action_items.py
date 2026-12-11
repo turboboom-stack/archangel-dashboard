@@ -352,9 +352,16 @@ def run_all():
         except Exception:
             pass
 
+    before = {i.rule_id: i.message for i in ActionItem.query.filter(
+        ActionItem.is_dismissed == False, ActionItem.severity.in_(("critical", "warning"))).all()}
     db.session.execute(db.delete(ActionItem).where(ActionItem.is_dismissed == False))
 
     raw_items = [i for i in raw_items if i["rule_id"] in NEVER_SNOOZE or i["rule_id"] not in snoozed]
+    still = {i["rule_id"] for i in raw_items} | snoozed
+    from models import FixLog
+    for rule_id, message in before.items():
+        if rule_id not in still:  # the condition behind the alert is gone
+            db.session.add(FixLog(key=rule_id, title=message, how="auto", detail="Cleared on the daily check"))
     for item_data in raw_items:
         db.session.add(ActionItem(**item_data))
 

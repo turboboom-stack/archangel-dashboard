@@ -58,37 +58,59 @@
   </div>
 </div>
 
-<!-- Week 0 -->
-<div class="card bg-black border-danger mb-4">
-  <div class="card-header border-danger d-flex justify-content-between align-items-center">
-    <h5 class="mb-0 text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Week 0 (Nov 23-27): send drafts for approval + fix the site via the Aspen agent</h5>
-    <span><a href="/focus/alerts" class="btn btn-sm btn-outline-light me-2">Do these step by step</a><span class="badge bg-danger">{{ week0_done }}/{{ plan.WEEK0_TASKS|length }}</span></span>
+<!-- Alerts: open items for today, plus the log of everything fixed -->
+<div class="card bg-black {% if open_tasks or open_items %}border-danger{% else %}border-success{% endif %} mb-4" id="alerts">
+  <div class="card-header {% if open_tasks or open_items %}border-danger{% else %}border-success{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h5 class="mb-0 {% if open_tasks or open_items %}text-danger{% else %}text-success{% endif %}"><i class="bi {% if open_tasks or open_items %}bi-exclamation-octagon{% else %}bi-check-circle{% endif %} me-2"></i>Alerts · {{ today.strftime('%A, %b') }} {{ today.day }}</h5>
+      <small class="text-muted">Checked daily at 6am{% if checked %} · last check {{ checked.strftime('%b') }} {{ checked.day }}, {{ checked.strftime('%-I:%M %p') }} UTC{% endif %}. Fixed items move to the log below, whether you checked them off or the dashboard confirmed them on the live site.</small>
+    </div>
+    <span>
+      <button class="btn btn-sm btn-outline-light me-2" id="al-recheck"><i class="bi bi-arrow-repeat me-1"></i>Check again now</button>
+      {% if open_tasks or open_items %}<a href="/focus/alerts" class="btn btn-sm btn-outline-light me-2">Do these step by step</a>{% endif %}
+      <span class="badge {% if open_tasks or open_items %}bg-danger{% else %}bg-success{% endif %}">{{ (open_tasks|length) + (open_items|length) }} open</span>
+    </span>
   </div>
   <div class="card-body">
-    <div class="row g-3 mb-3">
-      {% for f in plan.FINDINGS %}
-      <div class="col-md-6 col-xl-4">
-        <div class="h-100 p-3 rounded border {% if f.severity == 'danger' %}border-danger{% else %}border-secondary{% endif %}">
-          <div class="fw-bold small mb-1">
-            {% if f.severity == 'danger' %}<i class="bi bi-x-octagon text-danger me-1"></i>{% elif f.severity == 'warning' %}<i class="bi bi-exclamation-triangle me-1"></i>{% else %}<i class="bi bi-lightbulb me-1 text-success"></i>{% endif %}
-            {{ f.title }}
-          </div>
-          <div class="small text-muted">{{ f.detail }}</div>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
+    {% if not open_tasks and not open_items %}
+    <div class="text-success small mb-3"><i class="bi bi-check2-all me-1"></i>Nothing open today.</div>
+    {% endif %}
     <ul class="list-unstyled mb-0">
-      {% for key, text, prompt in plan.WEEK0_TASKS %}
+      {% for key, text, prompt in open_tasks %}
       <li class="py-1">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <span class="rm-task {% if key in done %}done{% endif %}" data-key="{{ key }}"><input type="checkbox" class="form-check-input me-2" {% if key in done %}checked{% endif %}><span class="txt small">{{ text }}</span></span>
+          <span class="rm-task" data-key="{{ key }}"><input type="checkbox" class="form-check-input me-2"><span class="txt small">{{ text }}</span></span>
           {% if prompt %}<button class="btn btn-sm btn-outline-warning py-0 px-2" data-bs-toggle="collapse" data-bs-target="#p-{{ key }}"><i class="bi bi-robot me-1"></i>Aspen prompt</button>{% endif %}
         </div>
         {% if prompt %}<div class="collapse" id="p-{{ key }}"><div class="text-end mt-1"><button class="btn btn-sm btn-warning py-0" data-copy="pt-{{ key }}">Copy</button></div><div class="rm-prompt" id="pt-{{ key }}">{{ prompt }}</div></div>{% endif %}
       </li>
       {% endfor %}
+      {% for i in open_items %}
+      <li class="py-1 small d-flex flex-wrap align-items-center gap-2">
+        <i class="bi {% if i.severity == 'critical' %}bi-x-octagon text-danger{% else %}bi-exclamation-triangle text-warning{% endif %}"></i>
+        <span>{{ i.message }}</span>
+        <a href="/focus/alerts?item={{ i.id }}" class="btn btn-sm btn-outline-light py-0 px-2">Fix it</a>
+        <button class="btn btn-sm arc-quiet-btn py-0 px-2 al-dismiss" data-id="{{ i.id }}" title="Hide for 7 days and log it as dismissed">Dismiss</button>
+      </li>
+      {% endfor %}
     </ul>
+
+    <div class="mt-3 pt-2 border-top border-secondary">
+      <button class="btn btn-sm btn-link text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#fix-log"><i class="bi bi-journal-check me-1"></i>Completed fixes ({{ fix_log|length }})</button>
+      <div class="collapse" id="fix-log">
+        {% if fix_log %}
+        <table class="table table-dark table-sm small mb-0 mt-2 align-middle">
+          <thead><tr><th>When</th><th>Fix</th><th>By</th><th>How we know</th></tr></thead>
+          <tbody>{% for f in fix_log %}<tr>
+            <td class="text-nowrap">{{ f.done_at.strftime('%b') }} {{ f.done_at.day }}</td>
+            <td>{{ f.title }}</td>
+            <td>{% if f.how == 'auto' %}<span class="badge bg-info text-dark">Automatic</span>{% else %}<span class="badge bg-secondary">Jordan</span>{% endif %}</td>
+            <td class="text-muted">{{ f.detail or '' }}</td>
+          </tr>{% endfor %}</tbody>
+        </table>
+        {% else %}<div class="text-muted small mt-2">Nothing logged yet.</div>{% endif %}
+      </div>
+    </div>
   </div>
 </div>
 
@@ -134,11 +156,16 @@
   <div class="card-header border-secondary d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div><h5 class="mb-0"><i class="bi bi-calendar-range me-2"></i>Timeline: owner approval drives every launch</h5>
       <small class="text-muted">{{ plan.REVIEW_NOTE }}</small></div>
+    <span class="d-flex flex-wrap gap-2">
+    {% if awaiting %}
+    <button class="btn btn-sm btn-outline-warning" id="rm-nudge" title="{{ awaiting|map(attribute='current.title')|join(' · ') }}"><i class="bi bi-bell me-1"></i>Remind Victoria &amp; Chris ({{ awaiting|length }} waiting){% if last_ping %} · last {{ last_ping.strftime('%b') }} {{ last_ping.day }}{% endif %}</button>
+    {% endif %}
     {% if campaigns|selectattr('current', 'none')|list %}
     <button class="btn btn-sm btn-warning" id="rm-gen-all"><i class="bi bi-magic me-1"></i>Write all missing drafts</button>
     {% elif campaigns|selectattr('current.status', 'equalto', 'draft')|list %}
     <button class="btn btn-sm btn-warning" id="rm-send-all" title="One email to {{ plan.REVIEWER_EMAILS.values()|join(' and ') }}"><i class="bi bi-envelope-paper me-1"></i>Email {{ campaigns|selectattr('current.status', 'equalto', 'draft')|list|length }} drafts to Victoria &amp; Chris</button>
     {% endif %}
+    </span>
   </div>
   <div class="table-responsive">
     <table class="table table-dark table-sm small mb-0 align-middle">
@@ -182,7 +209,11 @@
         {% if c.master %}<span class="badge bg-success rm-pill align-middle">Blog approved: unlocked</span>
         {% elif c.overdue %}<span class="badge bg-danger rm-pill align-middle">Approval overdue</span>
         {% else %}<span class="badge bg-secondary rm-pill align-middle"><i class="bi bi-lock me-1"></i>Waiting on blog approval</span>{% endif %}</h5>
-      <a href="/focus/campaign/{{ c.key }}" class="btn btn-sm btn-light mt-2">Step by step</a></div>
+      <a href="/focus/campaign/{{ c.key }}" class="btn btn-sm btn-light mt-2">Step by step</a>
+      {% if c.master %}{% set b = briefs.get(c.key) %}
+      <a href="/roadmap/{{ c.key }}/brief" class="btn btn-sm btn-outline-light mt-2" title="The live ad, landing page, guide and email test, on one page for Chris"><i class="bi bi-send me-1"></i>Launch brief for Chris</a>
+      {% if b and b.sent_at %}<small class="text-muted ms-1">Sent {{ b.sent_at.strftime('%b') }} {{ b.sent_at.day }}{% if b.response == 'good' %} · <span class="text-success">Chris: looks good</span>{% elif b.response == 'notes' %} · <span class="text-warning" title="{{ b.notes }}">Chris sent notes</span>{% elif b.viewed_at %} · opened{% endif %}</small>{% endif %}
+      {% endif %}</div>
     <ul class="nav nav-pills small" role="tablist">
       {% for tab, label in [('strategy','Strategy'),('blog','Blog'),('ads','Ad'),('lp','Landing page'),('guide','Guide & materials'),('email','Aspen sequence'),('tasks','Checklist'),('report','Report')] %}
       <li class="nav-item"><button class="nav-link py-1 px-2 {% if loop.first %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#{{ c.key }}-{{ tab }}" type="button">{{ label }}{% if tab == 'tasks' %} <span class="badge bg-secondary">{{ c.done_count }}/{{ c.tasks|length }}</span>{% endif %}</button></li>
@@ -420,6 +451,18 @@
 </div>
 
 <script>
+var recheck = document.getElementById('al-recheck');
+if (recheck) recheck.addEventListener('click', function () {
+  recheck.disabled = true; recheck.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Checking…';
+  fetch('/api/alerts/recheck', {method: 'POST'}).then(function () { location.hash = 'alerts'; location.reload(); })
+    .catch(function () { recheck.disabled = false; alert('Check failed, try again.'); });
+});
+document.querySelectorAll('.al-dismiss').forEach(function (b) {
+  b.addEventListener('click', function () {
+    b.disabled = true;
+    fetch('/api/action-items/dismiss/' + b.dataset.id, {method: 'POST'}).then(function () { location.hash = 'alerts'; location.reload(); });
+  });
+});
 document.querySelectorAll('.rm-called').forEach(function (b) {
   b.addEventListener('click', function () {
     b.disabled = true;
@@ -449,6 +492,17 @@ if (sendAll) sendAll.addEventListener('click', function () {
   }).then(function (j) { if (j) { alert('Sent ' + j.sent.length + ' drafts.'); location.reload(); } else { sendAll.disabled = false; } })
     .catch(function (e) { sendAll.disabled = false; alert(e.message); });
 });
+var nudge = document.getElementById('rm-nudge');
+if (nudge) nudge.addEventListener('click', function () {
+  var titles = {{ awaiting|map(attribute='current.title')|list|tojson }};
+  var note = prompt('Email Victoria and Chris a reminder with the review links for ' + titles.length + ' post' + (titles.length === 1 ? '' : 's') + ' still waiting:\n- ' + titles.join('\n- ') + '\n\nAdd a personal line at the top (optional):', '');
+  if (note === null) return;
+  nudge.disabled = true;
+  fetch('/api/roadmap/blog/nudge', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({note: note})})
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'failed'); return j; }); })
+    .then(function (j) { alert('Reminder sent for ' + j.sent + ' post' + (j.sent === 1 ? '' : 's') + '.'); location.reload(); })
+    .catch(function (e) { nudge.disabled = false; alert(e.message); });
+});
 var genAll = document.getElementById('rm-gen-all');
 if (genAll) genAll.addEventListener('click', function () {
   genAll.disabled = true;
@@ -473,7 +527,7 @@ document.querySelectorAll('.rm-task:not([data-auto])').forEach(function (li) {
     fetch('/api/roadmap/task/' + li.dataset.key, {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({done: box.checked})
-    }).then(function (r) { if (!r.ok) throw new Error(); })
+    }).then(function (r) { if (!r.ok) throw new Error(); if (li.closest('#alerts')) { location.hash = 'alerts'; location.reload(); } })
       .catch(function () { box.checked = !box.checked; li.classList.toggle('done', box.checked); alert('Could not save — try again.'); });
   });
 });

@@ -85,39 +85,6 @@ ADS_CAMPAIGN = {
 
 DATA_AS_OF = "2026-11-20"
 
-FINDINGS = [
-    {
-        "severity": "warning",
-        "title": "GA4 missed Oct 12 - Nov 15; recording again since Nov 16",
-        "detail": "The tag (G-X5TNYWXNXM, property 390363293) is now on every page and sessions are back to "
-                  "~30/day. Oct-Nov GA4 numbers undercount, so compare against Search Console for that window. "
-                  "Still missing: a calendly_booked event (the site sends form_submit and phone_click only).",
-    },
-    {
-        "severity": "danger",
-        "title": "No Google Ads conversion tag on the site",
-        "detail": "Every page loads only the GA4 tag G-X5TNYWXNXM - no AW- "
-                  "conversion tag. Paid search fell from 96 sessions (Sep) to ~0 (Nov). Fix before any new spend.",
-    },
-    {
-        "severity": "warning",
-        "title": "6 near-duplicate probate posts cannibalize each other",
-        "detail": "when-probate-is-required / -not-required / -needed / -not-needed / -necessary / is-not-required. "
-                  "Consolidate into the winner (/blog/when-probate-is-not-required-california) with 301s.",
-    },
-    {
-        "severity": "info",
-        "title": "Owner approval sets the pace",
-        "detail": "Each campaign's blog goes to Victoria and Chris first. Once Victoria approves, it becomes the master "
-                  "document: the landing page, ads, guide and emails are rewritten to match it, then built by the Aspen agent.",
-    },
-    {
-        "severity": "info",
-        "title": "Blogs are the organic engine",
-        "detail": "1,093 of the blog's sessions in 12 months came from Organic Search. 5 posts drive 85% of blog "
-                  "traffic, and they rank on page 1 (avg. position 6.6-7.8).",
-    },
-]
 
 # 12-month GA4 pageviews + 16-month GSC clicks / impressions / avg position
 TOP_BLOGS = [
@@ -328,8 +295,8 @@ _CAMPAIGNS = [
 
 CAMPAIGNS = sorted(_CAMPAIGNS, key=lambda c: c["week"])
 
-# Week 0 (Nov 23-27): site fixes happen in the Aspen builder, so each task carries a prompt
-# for the Aspen agent.
+# Alert tasks (first set Nov 23): site fixes happen in the Aspen builder, so each task carries
+# a prompt for the Aspen agent. engines/site_checks.py closes them once the fix is live.
 WEEK0_TASKS = [
     ("w0-send", "Email all 4 blog drafts to Victoria & Chris (Timeline → Email drafts to Victoria & Chris)", None),
     ("w0-ga4", "Add the calendly_booked GA4 event (GA4 tag itself is fine)", """Please add one GA4 event to archangeltrust.com. The GA4 tag G-X5TNYWXNXM is correct and already loads on every page, so leave it and the existing page_view, form_submit and phone_click events as they are.
