@@ -50,8 +50,9 @@ def rule_ads_high_cpa():
 
 def rule_ads_no_data():
     # The Google Ads API sync replaced CSV uploads; only nag when it isn't bringing in fresh days.
-    latest_api = db.session.query(db.func.max(GoogleAdsCampaignDaily.date)).scalar()
-    if latest_api and (date.today() - latest_api).days < 4:
+    from models import CacheMetadata
+    api = CacheMetadata.get("google_ads_api")
+    if api.status == "ok" and api.last_refreshed and datetime.utcnow() - api.last_refreshed < timedelta(days=2):
         return None
     snap = (
         db.session.query(GoogleAdsSnapshot)
