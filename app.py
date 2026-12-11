@@ -828,6 +828,24 @@ def approve_blog_manually(draft_id):
     return jsonify({"ok": True, "status": draft.status})
 
 
+@app.route("/api/roadmap/blog/<int:draft_id>/unapprove", methods=["POST"])
+def unapprove_blog(draft_id):
+    """Undo an approval given by mistake: removes the approver's approvals so the draft goes back
+    to 'Not sent yet' (or 'With Victoria' if it was already emailed). Sends no email."""
+    import roadmap_plan as plan
+    from models import BlogDraft, BlogReview
+    draft = db.session.get(BlogDraft, draft_id) or abort(404)
+    if draft.status != "approved":
+        return jsonify({"error": f"a {draft.status} draft isn't approved"}), 409
+    BlogReview.query.filter_by(draft_id=draft.id, reviewer=plan.APPROVER, decision="approved").delete()
+    db.session.flush()
+    _refresh_review_status(draft)
+    if draft.status == "in_review" and not draft.sent_for_review_at:
+        draft.status = "draft"
+    db.session.commit()
+    return jsonify({"ok": True, "status": draft.status})
+
+
 @app.route("/api/roadmap/blog/<int:draft_id>/edit", methods=["POST"])
 def edit_blog_draft(draft_id):
     """Hand-edit a draft's title, meta description and body in place. Keeps the same draft and

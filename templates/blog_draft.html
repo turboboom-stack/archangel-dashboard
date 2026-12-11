@@ -25,6 +25,7 @@
       <button class="btn btn-sm btn-warning" id="bd-revise"><i class="bi bi-arrow-repeat me-1"></i>Revise with owners' notes</button>
     {% elif draft.status == 'approved' %}
       <button class="btn btn-sm btn-outline-warning" id="bd-published"><i class="bi bi-check2-circle me-1"></i>Mark published by Aspen</button>
+      <button class="btn btn-sm btn-outline-danger" id="bd-unapprove"><i class="bi bi-arrow-counterclockwise me-1"></i>Undo approval</button>
     {% endif %}
     {% if draft.status in ('draft', 'in_review', 'changes_requested') %}
       <button class="btn btn-sm btn-success" id="bd-approve"><i class="bi bi-check2-circle me-1"></i>Approve</button>
@@ -158,6 +159,13 @@ if (editToggle && editor) {
     }).then(function () { location.reload(); }).catch(function (e) { btn.disabled = false; alert(e.message); });
   });
 }
+var unapproveBtn = document.getElementById('bd-unapprove');
+if (unapproveBtn) unapproveBtn.addEventListener('click', function () {
+  if (!confirm("Undo the approval of this post? Victoria's approval is removed, the post stops being the master document, and you can send it to Victoria for review. This emails no one.")) return;
+  unapproveBtn.disabled = true;
+  post('/api/roadmap/blog/{{ draft.id }}/unapprove', {})
+    .then(function () { location.reload(); }).catch(function (e) { unapproveBtn.disabled = false; alert(e.message); });
+});
 var pub = document.getElementById('bd-published');
 if (pub) pub.addEventListener('click', function () {
   post('/api/roadmap/blog/{{ draft.id }}/status', {status: 'published'}).then(function () { location.reload(); }).catch(function (e) { alert(e.message); });
