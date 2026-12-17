@@ -112,8 +112,8 @@ KEYWORD_CLUSTERS = [
      "top": ["who pays probate attorney fees in california (147)", "california estate planning attorney fees (65)", "california probate attorney fees (17)"]},
 ]
 
-# CA Probate Code §10800/§10810 statutory fees on a $450K High Desert home:
-# 4% of first $100K + 3% of next $100K + 2% of next $250K = $12,000 attorney + $12,000 executor = $24,000.
+# CA Probate Code §10800/§10810 statutory fees on an $800K gross estate (Victoria's approved fees post, Dec 17):
+# 4% of first $100K + 3% of next $100K + 2% of next $600K = $19,000 attorney + $19,000 executor = $38,000.
 _CAMPAIGNS = [
     {
         "key": "avoid-probate",
@@ -121,14 +121,14 @@ _CAMPAIGNS = [
         "dates": "Launch Dec 16",
         "approval_due": "2026-12-04", "launch": "2026-12-16",
         "name": "Avoid Probate",
-        "pain": "California probate takes 12-18 months, is public, and statutory fees on a $450K High Desert home add up to ~$24,000, paid out of what your family inherits.",
+        "pain": "California probate takes 12-18 months, is public, and statutory fees on an $800K estate add up to $38,000, paid out of what your family inherits.",
         "hook": "A living trust keeps your home out of probate court.",
         "source_blogs": ["when-probate-is-not-required-california", "when-probate-is-required-california", "who-pays-probate-attorney-fees-california"],
         "new_blog": {"title": "California Probate Fees: 2026 Statutory Cost Breakdown", "slug": "how-much-does-probate-cost-california",
-                     "target_kw": "california probate fees", "angle": "Walk through §10810 statutory fees with 3 home-value examples ($350K / $450K / $800K), then show the living-trust alternative. CTA to the guide."},
+                     "target_kw": "california probate fees", "angle": "Walk through §10810 statutory fees with 3 estate-value examples ($800K / $1M / $1.5M), then show the living-trust alternative. CTA to the guide."},
         "landing_page": {"primary_cta": "book", "slug": "/avoid-probate", "headline": "Keep Your Home Out of Probate Court",
-                         "sub": "California probate can cost your family $24,000+ and take over a year. A living trust avoids it. Here's how.",
-                         "sections": ["The real cost of probate (fee table with $350K/$450K/$650K examples)",
+                         "sub": "California probate can cost your family $38,000+ on an $800,000 estate and take over a year. A living trust avoids it. Here's how.",
+                         "sections": ["The real cost of probate (fee table with $800K/$1M/$1.5M examples; fees use the gross value, so a mortgage doesn't lower them; a primary residence of $750K or less may qualify for the simpler primary-residence petition)",
                                       "3 steps to avoid probate: 1) inventory assets 2) create and fund a living trust 3) name successors",
                                       "What happens without a plan (12-18 months, court filings, public record)",
                                       "Why Archangel: 15+ years, 4.8 stars on Google, Apple Valley office",
@@ -142,11 +142,11 @@ _CAMPAIGNS = [
                          "\"does a trust avoid probate\"", "\"when is probate required in california\"", "[probate attorney victorville]",
                          "\"avoid probate apple valley\""],
             "negatives": ["-cash", "-buy", "-house for sale", "-forms", "-diy", "-free", "-jobs", "-court records search"],
-            "headlines": ["Avoid Probate in California", "Probate Could Cost $24,000+", "Keep Your Home Out of Court",
+            "headlines": ["Avoid Probate in California", "Probate Could Cost $38,000+", "Keep Your Home Out of Court",
                           "Avoid Probate in 3 Steps", "Living Trust Attorney", "Apple Valley Estate Planning",
                           "Get the Free Probate Guide", "15+ Years | 4.8 Stars", "Protect What You Leave Behind",
                           "Book Your Consultation", "Skip 12-18 Months of Probate", "High Desert Trust Attorneys"],
-            "descriptions": ["Probate can take 12-18 months and cost $24K+ on a typical home. A living trust avoids it.",
+            "descriptions": ["Probate can take 12-18 months and cost $38K+ on an $800K estate. A living trust avoids it.",
                              "Download our California Probate-Avoidance Guide. Fees, steps, and a funding checklist.",
                              "15+ years helping High Desert families avoid probate. 4.8 stars on Google.",
                              "Talk to an estate planning attorney in Apple Valley. Book your consultation today."],
@@ -154,7 +154,7 @@ _CAMPAIGNS = [
         },
         "sequence": [
             {"day": 0, "subject": "Your California Probate-Avoidance Guide", "goal": "Deliver PDF + 1-line intro to Victoria"},
-            {"day": 2, "subject": "What probate actually costs a High Desert family", "goal": "Fee math on a $450K home; why it comes out of the inheritance"},
+            {"day": 2, "subject": "What probate actually costs a High Desert family", "goal": "Fee math on an $800K estate ($38,000 combined); fees use the gross value, so a mortgage doesn't lower them; why it comes out of the inheritance"},
             {"day": 5, "subject": "\"We thought a will was enough\"", "goal": "Story: will still goes through probate; trust doesn't"},
             {"day": 8, "subject": "The 3 questions to answer before you build a trust", "goal": "Objection handling: cost, time, complexity"},
             {"day": 10, "subject": "What a consultation with us looks like", "goal": CONSULT_EXPLAINER},
